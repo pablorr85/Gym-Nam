@@ -45,6 +45,9 @@ describe('sheetsService', () => {
     it('handles Spanish decimal commas, thousands separators, units, and empty values', () => {
       expect(parseLocalizedNumber('84,5')).toBe(84.5);
       expect(parseLocalizedNumber('1.250,75')).toBe(1250.75);
+      expect(parseLocalizedNumber('10.500')).toBe(10500);
+      expect(parseLocalizedNumber('1.849')).toBe(1849);
+      expect(parseLocalizedNumber('0.005')).toBe(0.005);
       expect(parseLocalizedNumber('1,250.5')).toBe(1250.5);
       expect(parseLocalizedNumber(' 10 000 ')).toBe(10000);
       expect(parseLocalizedNumber('83,2 kg')).toBe(83.2);

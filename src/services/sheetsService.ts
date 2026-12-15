@@ -14,7 +14,7 @@ import {
 const STORAGE_KEY_SPREADSHEET_ID = '@gymnam/spreadsheet_id';
 const STORAGE_KEY_SHEETS_CACHE = '@gymnam/sheets_cache_v1';
 
-export type SheetTabName = 'Deporte' | 'Comida' | 'Bascula';
+export type SheetTabName = 'Deporte' | 'Comida' | 'Bascula' | 'Báscula';
 
 export const buildSheetCsvUrl = (sheetId: string, sheetName: SheetTabName): string => {
   const cleanId = encodeURIComponent(sheetId.trim());
@@ -75,11 +75,15 @@ export const parseLocalizedNumber = (value: unknown): number | null => {
   else if (/^-?\d{1,3}(,\d{3})+\.\d+$/.test(str)) {
     str = str.replace(/,/g, '');
   }
-  // Case 3: Thousands comma without decimals (e.g. 10,500) -> careful: 84,5 has 1 decimal digit
-  else if (/^-?\d{1,3}(,\d{3})+$/.test(str)) {
+  // Case 3: Spanish/EU thousands dot without decimals (e.g. 10.500 or 1.849; excludes 0.005)
+  else if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(str)) {
+    str = str.replace(/\./g, '');
+  }
+  // Case 4: US thousands comma without decimals (e.g. 10,500) -> careful: 84,5 has 1 decimal digit
+  else if (/^-?[1-9]\d{0,2}(,\d{3})+$/.test(str)) {
     str = str.replace(/,/g, '');
   }
-  // Case 4: Decimal comma (e.g. 84,5 or 1857,25)
+  // Case 5: Decimal comma (e.g. 84,5 or 1857,25)
   else if (str.includes(',') && !str.includes('.')) {
     str = str.replace(',', '.');
   }
@@ -588,7 +592,21 @@ export const fetchAndSyncSheets = async (rawSpreadsheetId: string): Promise<Shee
 
   const sportRows = parseSportCsv(deporteCsv);
   const foodRows = parseFoodCsv(comidaCsv);
-  const scaleLogs = basculaCsv ? parseScaleCsv(basculaCsv) : [];
+  let scaleLogs = basculaCsv ? parseScaleCsv(basculaCsv) : [];
+
+  // Fallback: if "Bascula" returned no scale headers, try accented tab name "Báscula"
+  if (scaleLogs.length === 0) {
+    try {
+      const accentedUrl = buildSheetCsvUrl(sheetId, 'Báscula');
+      const accentedRes = await fetch(accentedUrl, { headers: { 'Cache-Control': 'no-cache' } });
+      if (accentedRes.ok) {
+        const accentedCsv = await accentedRes.text();
+        scaleLogs = parseScaleCsv(accentedCsv);
+      }
+    } catch {
+      // Optional tab — keep empty array gracefully
+    }
+  }
 
   const payload: SheetsCachePayload = {
     spreadsheetId: sheetId,
