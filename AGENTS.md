@@ -37,7 +37,7 @@ Run `npm run check` (`typecheck`, `lint`, and `test`) before declaring any task 
 - **Styling:** Co-locate styles in `*.styles.ts` files using `styled-components/native` with the typed theme (`src/theme/theme.ts` + `src/theme/styled.d.ts`). Always prefix custom style props with `$` (transient props) so they never leak to native views.
 - **Types:** Keep domain types split under `src/types/*.types.ts` and re-exported through `src/types/index.ts`.
 - **Environment variables:** Read public env vars exclusively through `src/config/env.ts` (`EXPO_PUBLIC_*`). Never commit `.env` — only update `.env.example`.
-- **Domain logic & State:** Keep pure calculations in `src/services/` and shared derived selectors in `src/hooks/`. Keep Zustand's `gymnam-storage` lightweight (never duplicate large Sheets caches into it; preserve `@gymnam/scale_logs_v1` backup for bioimpedance history).
+- **Domain logic & State:** Keep pure calculations in `src/services/` and shared derived selectors in `src/hooks/`. Keep Zustand's `gymnam-storage` lightweight (store bulk Google Sheets CSV caches in `@gymnam/sheets_cache_v1` across the `Deporte`, `Comida`, and `Bascula` tabs; keep `main` free of client-side AI API keys — experimental OCR lives on `feat/scale-ai-ocr`).
 - **Testing:** Add unit tests under `__tests__/` for domain services/store and RNTL component tests wrapped with `renderWithTheme` (`src/test-utils/renderWithTheme.tsx`).
 - **Git:** Follow Conventional Commits (`feat`, `fix`, `refactor`, `test`, `chore`, `docs`).
 

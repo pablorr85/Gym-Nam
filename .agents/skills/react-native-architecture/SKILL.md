@@ -24,6 +24,7 @@ Use this skill whenever adding a new screen, component, domain service, or state
 - Group TypeScript interfaces by bounded context under `src/types/<domain>.types.ts` and export them from `src/types/index.ts`.
 - Read all `EXPO_PUBLIC_*` variables from `src/config/env.ts`; never scatter `process.env` reads across screens or services.
 
-## 4. Android AsyncStorage Safety
-- Keep `gymnam-storage` (Zustand persist) compact so it never risks hitting Android SQLite `CursorWindow` limits.
-- Store bulk external caches (Google Sheets CSV rows) in dedicated keys (`@gymnam/sheets_cache_v1`) and maintain dedicated backups for user-generated local records (`@gymnam/scale_logs_v1`).
+## 4. Android AsyncStorage Safety & 3-Tab Sheets Model
+- Keep `gymnam-storage` (Zustand persist) compact (settings only) so it never risks hitting Android SQLite `CursorWindow` limits.
+- Store bulk Google Sheets CSV caches (`Deporte`, `Comida`, `Bascula`) in `@gymnam/sheets_cache_v1` and validate `Bascula` headers against Google `gviz` silent first-sheet fallback.
+- Never ship paid AI API keys in `main` client bundles (experimental AI OCR lives on `feat/scale-ai-ocr`).

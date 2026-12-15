@@ -372,20 +372,33 @@ export function DashboardScreen() {
 
             {latestBioLog ? (
               <BioChipsRow>
-                <BioChip>
-                  <BioChipLabel>BMR Báscula</BioChipLabel>
-                  <BioChipValue>{latestBioLog.bmr} kcal</BioChipValue>
-                </BioChip>
+                {latestBioLog.bmr > 0 ? (
+                  <BioChip>
+                    <BioChipLabel>BMR</BioChipLabel>
+                    <BioChipValue>{latestBioLog.bmr} kcal</BioChipValue>
+                  </BioChip>
+                ) : null}
                 {latestBioLog.bodyFat !== undefined ? (
                   <BioChip>
                     <BioChipLabel>% Grasa</BioChipLabel>
                     <BioChipValue>{latestBioLog.bodyFat}%</BioChipValue>
                   </BioChip>
                 ) : null}
-                {latestBioLog.muscleMass !== undefined ? (
+                {latestBioLog.skeletalMuscleMass !== undefined ? (
                   <BioChip>
-                    <BioChipLabel>Masa Muscular</BioChipLabel>
+                    <BioChipLabel>Músc. Esq.</BioChipLabel>
+                    <BioChipValue>{latestBioLog.skeletalMuscleMass} kg</BioChipValue>
+                  </BioChip>
+                ) : latestBioLog.muscleMass !== undefined ? (
+                  <BioChip>
+                    <BioChipLabel>Músculo</BioChipLabel>
                     <BioChipValue>{latestBioLog.muscleMass} kg</BioChipValue>
+                  </BioChip>
+                ) : null}
+                {latestBioLog.visceralFat !== undefined ? (
+                  <BioChip>
+                    <BioChipLabel>Visceral</BioChipLabel>
+                    <BioChipValue>{latestBioLog.visceralFat}</BioChipValue>
                   </BioChip>
                 ) : null}
               </BioChipsRow>
@@ -423,8 +436,8 @@ export function DashboardScreen() {
           </>
         ) : (
           <EmptyInlineText>
-            Sin registros de peso en este periodo. Sube una captura en la pestaña Báscula o
-            sincroniza tu Google Sheet.
+            Sin registros de peso en este periodo. Añade tus pesajes en la pestaña
+            &quot;Bascula&quot; o &quot;Deporte&quot; de Google Sheets y sincroniza.
           </EmptyInlineText>
         )}
       </Card>

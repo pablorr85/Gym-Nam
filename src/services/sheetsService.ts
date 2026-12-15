@@ -5,6 +5,7 @@ import {
   DailySportSummary,
   FoodRow,
   MealMoment,
+  ScaleLog,
   SheetsCachePayload,
   SportRow,
   SportSessionType,
@@ -13,7 +14,9 @@ import {
 const STORAGE_KEY_SPREADSHEET_ID = '@gymnam/spreadsheet_id';
 const STORAGE_KEY_SHEETS_CACHE = '@gymnam/sheets_cache_v1';
 
-export const buildSheetCsvUrl = (sheetId: string, sheetName: 'Deporte' | 'Comida'): string => {
+export type SheetTabName = 'Deporte' | 'Comida' | 'Bascula';
+
+export const buildSheetCsvUrl = (sheetId: string, sheetName: SheetTabName): string => {
   const cleanId = encodeURIComponent(sheetId.trim());
   const cleanSheet = encodeURIComponent(sheetName);
   return `https://docs.google.com/spreadsheets/d/${cleanId}/gviz/tq?tqx=out:csv&sheet=${cleanSheet}`;
@@ -293,6 +296,104 @@ export const parseFoodCsv = (csvText: string): FoodRow[] => {
 };
 
 /**
+ * Parses the optional `Bascula` tab CSV into normalized ScaleLog entries.
+ *
+ * Google's gviz endpoint silently falls back to the first tab when a requested
+ * sheet name does not exist. We guard against this by checking that the headers
+ * do NOT belong to `Deporte` or `Comida` and include at least one scale-specific column.
+ */
+export const parseScaleCsv = (csvText: string): ScaleLog[] => {
+  assertValidCsvResponse(csvText, 'Bascula');
+
+  const parsed = Papa.parse<Record<string, string>>(csvText, {
+    header: true,
+    skipEmptyLines: 'greedy',
+    transformHeader: (header) => header.replace(/^\uFEFF/, '').trim(),
+    transform: (value) => value.trim(),
+  });
+
+  const normalizedHeaders = new Set(
+    (parsed.meta.fields ?? []).map((h) => stripAccents(h).toLowerCase().replace(/\s+/g, '_'))
+  );
+
+  // Guard against Google gviz falling back to Deporte or Comida when Bascula tab is missing
+  const looksLikeDeporteOrComida =
+    normalizedHeaders.has('tipo_sesion') ||
+    normalizedHeaders.has('ejercicio') ||
+    normalizedHeaders.has('momento') ||
+    normalizedHeaders.has('calorias_kcal');
+
+  const hasScaleHeader =
+    normalizedHeaders.has('bmr_kcal') ||
+    normalizedHeaders.has('bmr') ||
+    normalizedHeaders.has('grasa_pct') ||
+    normalizedHeaders.has('grasa_corporal_pct') ||
+    normalizedHeaders.has('porcentaje_grasa') ||
+    normalizedHeaders.has('musculo_esqueletico_kg') ||
+    normalizedHeaders.has('grasa_visceral') ||
+    normalizedHeaders.has('agua_pct') ||
+    normalizedHeaders.has('peso_kg');
+
+  if (looksLikeDeporteOrComida || !hasScaleHeader) {
+    return [];
+  }
+
+  const byDate = new Map<string, ScaleLog>();
+
+  parsed.data.forEach((raw, idx) => {
+    const date = normalizeDateString(getCell(raw, ['Fecha']));
+    if (!date) return;
+
+    const weight = parseLocalizedNumber(getCell(raw, ['Peso_kg', 'Peso', 'Peso_Corporal_kg']));
+    if (weight === null || weight <= 0) return;
+
+    const bmrRaw = parseLocalizedNumber(
+      getCell(raw, ['BMR_kcal', 'BMR', 'TMB_kcal', 'Metabolismo_Basal'])
+    );
+    const bodyFatRaw = parseLocalizedNumber(
+      getCell(raw, ['Grasa_pct', 'Grasa_Corporal_pct', 'Porcentaje_Grasa', 'Grasa_%'])
+    );
+    const skeletalRaw = parseLocalizedNumber(
+      getCell(raw, [
+        'Musculo_Esqueletico_kg',
+        'Masa_Muscular_Esqueletica_kg',
+        'Musculo_Esqueletico',
+      ])
+    );
+    const muscleRaw = parseLocalizedNumber(
+      getCell(raw, ['Masa_Muscular_kg', 'Musculo_kg', 'Masa_Muscular'])
+    );
+    const visceralRaw = parseLocalizedNumber(
+      getCell(raw, ['Grasa_Visceral', 'Visceral'])
+    );
+    const waterRaw = parseLocalizedNumber(
+      getCell(raw, ['Agua_pct', 'Agua_Corporal_pct', 'Porcentaje_Agua', 'Agua_%'])
+    );
+    const notes = getCell(raw, ['Notas']).trim();
+
+    byDate.set(date, {
+      id: `sheet_scale_${date}`,
+      date,
+      weight: Number(weight.toFixed(2)),
+      bmr: bmrRaw !== null && bmrRaw > 0 ? Math.round(bmrRaw) : 0,
+      bodyFat: bodyFatRaw !== null && bodyFatRaw > 0 ? Number(bodyFatRaw.toFixed(1)) : undefined,
+      skeletalMuscleMass:
+        skeletalRaw !== null && skeletalRaw > 0 ? Number(skeletalRaw.toFixed(2)) : undefined,
+      muscleMass:
+        muscleRaw !== null && muscleRaw > 0 ? Number(muscleRaw.toFixed(2)) : undefined,
+      visceralFat:
+        visceralRaw !== null && visceralRaw > 0 ? Number(visceralRaw.toFixed(1)) : undefined,
+      bodyWaterPct:
+        waterRaw !== null && waterRaw > 0 ? Number(waterRaw.toFixed(1)) : undefined,
+      notes: notes || undefined,
+      createdAt: idx + 1,
+    });
+  });
+
+  return Array.from(byDate.values()).sort((a, b) => b.date.localeCompare(a.date));
+};
+
+/**
  * Groups Deporte rows by Fecha.
  * - Pasos_Diarios: max non-null value for the day (never summed/duplicated).
  * - Peso_Corporal_kg: max non-null positive value for the day.
@@ -450,14 +551,17 @@ export const fetchAndSyncSheets = async (rawSpreadsheetId: string): Promise<Shee
 
   const deporteUrl = buildSheetCsvUrl(sheetId, 'Deporte');
   const comidaUrl = buildSheetCsvUrl(sheetId, 'Comida');
+  const basculaUrl = buildSheetCsvUrl(sheetId, 'Bascula');
 
   let deporteRes: Response;
   let comidaRes: Response;
+  let basculaRes: Response | null = null;
 
   try {
-    [deporteRes, comidaRes] = await Promise.all([
+    [deporteRes, comidaRes, basculaRes] = await Promise.all([
       fetch(deporteUrl, { headers: { 'Cache-Control': 'no-cache' } }),
       fetch(comidaUrl, { headers: { 'Cache-Control': 'no-cache' } }),
+      fetch(basculaUrl, { headers: { 'Cache-Control': 'no-cache' } }).catch(() => null),
     ]);
   } catch {
     throw new Error(
@@ -476,15 +580,21 @@ export const fetchAndSyncSheets = async (rawSpreadsheetId: string): Promise<Shee
     );
   }
 
-  const [deporteCsv, comidaCsv] = await Promise.all([deporteRes.text(), comidaRes.text()]);
+  const [deporteCsv, comidaCsv, basculaCsv] = await Promise.all([
+    deporteRes.text(),
+    comidaRes.text(),
+    basculaRes && basculaRes.ok ? basculaRes.text() : Promise.resolve(''),
+  ]);
 
   const sportRows = parseSportCsv(deporteCsv);
   const foodRows = parseFoodCsv(comidaCsv);
+  const scaleLogs = basculaCsv ? parseScaleCsv(basculaCsv) : [];
 
   const payload: SheetsCachePayload = {
     spreadsheetId: sheetId,
     sportRows,
     foodRows,
+    scaleLogs,
     lastSyncedAt: new Date().toISOString(),
   };
 

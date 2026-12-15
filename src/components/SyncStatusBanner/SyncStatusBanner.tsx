@@ -50,7 +50,7 @@ export const SyncStatusBanner: React.FC = () => {
           <SetupTextWrap>
             <SetupTitle>Conecta tu Google Sheet</SetupTitle>
             <SetupSubtitle>
-              Añade tu SPREADSHEET_ID en Ajustes para cargar tus datos de Deporte y Comida.
+              Añade tu SPREADSHEET_ID en Ajustes para cargar Deporte, Comida y Bascula.
             </SetupSubtitle>
           </SetupTextWrap>
         </SetupLeft>

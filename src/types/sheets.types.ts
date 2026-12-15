@@ -1,3 +1,5 @@
+import { ScaleLog } from './scale.types';
+
 export type SportSessionType = 'Gym' | 'Casa' | 'Descanso';
 
 export interface SportRow {
@@ -33,6 +35,7 @@ export interface SheetsCachePayload {
   spreadsheetId: string;
   sportRows: SportRow[];
   foodRows: FoodRow[];
+  scaleLogs: ScaleLog[];
   lastSyncedAt: string; // ISO timestamp
 }
 

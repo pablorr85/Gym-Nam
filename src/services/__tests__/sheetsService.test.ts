@@ -6,6 +6,7 @@ import {
   normalizeDateString,
   parseFoodCsv,
   parseLocalizedNumber,
+  parseScaleCsv,
   parseSportCsv,
 } from '@/services/sheetsService';
 
@@ -27,12 +28,15 @@ describe('sheetsService', () => {
   });
 
   describe('buildSheetCsvUrl', () => {
-    it('builds the gviz CSV endpoint for Deporte and Comida tabs', () => {
+    it('builds the gviz CSV endpoint for Deporte, Comida, and Bascula tabs', () => {
       expect(buildSheetCsvUrl('SHEET_123', 'Deporte')).toBe(
         'https://docs.google.com/spreadsheets/d/SHEET_123/gviz/tq?tqx=out:csv&sheet=Deporte'
       );
       expect(buildSheetCsvUrl('SHEET_123', 'Comida')).toBe(
         'https://docs.google.com/spreadsheets/d/SHEET_123/gviz/tq?tqx=out:csv&sheet=Comida'
+      );
+      expect(buildSheetCsvUrl('SHEET_123', 'Bascula')).toBe(
+        'https://docs.google.com/spreadsheets/d/SHEET_123/gviz/tq?tqx=out:csv&sheet=Bascula'
       );
     });
   });
@@ -109,6 +113,39 @@ describe('sheetsService', () => {
       expect(grouped['2026-12-06'].fats).toBe(50);
       expect(grouped['2026-12-06'].hadAlcohol).toBe(true);
       expect(grouped['2026-12-07'].hadAlcohol).toBe(false);
+    });
+  });
+
+  describe('parseScaleCsv', () => {
+    const scaleCsv = [
+      'Fecha,Peso_kg,BMR_kcal,Grasa_pct,Musculo_Esqueletico_kg,Grasa_Visceral,Agua_pct,Notas',
+      '10/12/2026,"84,45",1849,"18,8","44,25",7,"58,6",RENPHO en ayunas',
+      '2026-12-03,"85,10",1857,"19,2","44,10",7,"58,1",',
+    ].join('\n');
+
+    it('parses bioimpedance metrics with localized decimals and sorts newest-first', () => {
+      const logs = parseScaleCsv(scaleCsv);
+      expect(logs).toHaveLength(2);
+      expect(logs[0]).toMatchObject({
+        date: '2026-12-10',
+        weight: 84.45,
+        bmr: 1849,
+        bodyFat: 18.8,
+        skeletalMuscleMass: 44.25,
+        visceralFat: 7,
+        bodyWaterPct: 58.6,
+        notes: 'RENPHO en ayunas',
+      });
+      expect(logs[1].date).toBe('2026-12-03');
+    });
+
+    it('returns empty array if Google gviz silently falls back to Deporte or Comida headers', () => {
+      const deporteFallbackCsv = [
+        'Fecha,Semana_ISO,Tipo_Sesion,Grupo_Muscular,Ejercicio,Series,Repeticiones,Peso_kg,Pasos_Diarios,Peso_Corporal_kg,Notas',
+        '2026-12-06,49,Gym,Pecho,Press Banca,4,8,80,10000,84.2,',
+      ].join('\n');
+
+      expect(parseScaleCsv(deporteFallbackCsv)).toEqual([]);
     });
   });
 });

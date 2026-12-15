@@ -4,8 +4,10 @@ export interface ScaleLog {
   weight: number; // kg
   bmr: number; // kcal
   bodyFat?: number; // %
-  muscleMass?: number; // kg
-  photoUri?: string;
+  skeletalMuscleMass?: number; // kg (trained skeletal muscle)
+  muscleMass?: number; // kg (total muscle mass, optional)
+  visceralFat?: number; // visceral fat index (e.g. 1-20)
+  bodyWaterPct?: number; // % body water (hydration context for BIA)
   notes?: string;
   createdAt: number;
 }

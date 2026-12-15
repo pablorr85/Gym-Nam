@@ -1,12 +1,12 @@
-import React, { useState } from 'react';
-import { ActivityIndicator, Alert, TouchableOpacity, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { RefreshControl, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import * as ImagePicker from 'expo-image-picker';
 import { Colors } from '@/constants/theme';
-import { getTodayDateString, useAppStore } from '@/store/useAppStore';
-import { analyzeScalePhoto } from '@/services/aiService';
-import { normalizeDateString, parseLocalizedNumber } from '@/services/sheetsService';
-import { ENERGY_CONFIG } from '@/services/energyCalculator';
+import { TimeFilter } from '@/types';
+import { useAppStore } from '@/store/useAppStore';
+import { getActiveBmrInfo } from '@/services/energyCalculator';
+import { getTodayDateString, isDateInFilter } from '@/services/analyticsService';
+import { PeriodFilter, StatCard, SyncStatusBanner } from '@/components';
 import {
   Bold,
   Card,
@@ -17,381 +17,287 @@ import {
   EmptyCard,
   EmptyCardSub,
   EmptyCardTitle,
+  EmptyInlineText,
   HeaderTextWrap,
   IconBox,
   ScreenScroll,
   SectionTitle,
+  StatsRow,
 } from '@/theme/primitives';
 import {
-  DateLabelRow,
-  DeleteButton,
-  DeleteButtonText,
+  DeltaPill,
+  DeltaPillText,
   DiffBadge,
   DiffBadgeText,
-  FieldLabel,
-  FormRow,
-  HalfCol,
-  HeroBmrValue,
+  HeroBmrBadge,
+  HeroBmrBadgeText,
+  HeroBmrRow,
+  HeroBmrText,
   HeroCard,
-  HeroIconBox,
   HeroLabel,
-  HeroLatestRow,
-  HeroLatestText,
   HeroSubtitle,
   HeroTopRow,
+  HeroValue,
   HistoryDate,
-  HistoryFooter,
-  HistoryMetric,
-  HistoryMetricsRow,
+  HistoryMetricsGrid,
   HistoryNotesText,
   HistoryTopRow,
   HistoryWeight,
-  ImportScreenshotBtn,
-  ImportScreenshotSub,
-  ImportScreenshotText,
-  OcrBox,
-  OcrNotesBox,
-  OcrNotesText,
-  OcrSectionTitle,
-  RemoveScreenshotBtn,
-  RunOcrButton,
-  RunOcrButtonText,
-  SaveScaleButton,
-  SaveScaleButtonText,
+  MetricPill,
+  MetricPillText,
+  MiniBarCol,
+  MiniBarDate,
+  MiniBarFill,
+  MiniBarTopLabel,
+  MiniBarTrack,
+  MiniChartContainer,
   ScaleHistoryCard,
-  ScreenshotPreview,
-  ScreenshotPreviewWrapper,
-  StyledInput,
-  TodayQuickBtn,
+  SchemaBox,
+  SchemaCols,
+  SchemaTitle,
+  StatsGrid,
 } from './ScaleScreen.styles';
 
-const parseBmrInput = (raw: string): number | null => {
-  const cleaned = raw.trim().replace(/\s+/g, '').replace(/kcal$/i, '');
-  if (!cleaned) return null;
-  if (/^\d{1,2}[.,]\d{3}$/.test(cleaned)) {
-    return parseInt(cleaned.replace(/[.,]/g, ''), 10);
+const formatShortDate = (dateStr: string): string => {
+  const parts = dateStr.split('-');
+  if (parts.length !== 3) return dateStr;
+  return `${parts[2]}/${parts[1]}`;
+};
+
+const getVisceralStatus = (val?: number): { label: string; color: string; bg: string } => {
+  if (val === undefined) {
+    return { label: 'Sin dato en Sheet', color: Colors.textMuted, bg: Colors.background };
   }
-  const num = parseLocalizedNumber(cleaned);
-  return num !== null && num > 0 ? Math.round(num) : null;
+  if (val <= 6) {
+    return { label: 'Nivel óptimo (≤ 6)', color: Colors.primary, bg: Colors.primaryBg };
+  }
+  if (val <= 9) {
+    return { label: 'Rango normal (7–9)', color: Colors.steps, bg: Colors.stepsBg };
+  }
+  return { label: 'Nivel elevado (≥ 10)', color: Colors.surplus, bg: Colors.surplusBg };
 };
 
 export function ScaleScreen() {
-  const today = getTodayDateString();
-  const scaleLogs = useAppStore((state) => state.scaleLogs);
-  const currentBMR = useAppStore((state) => state.currentBMR);
-  const addScaleLog = useAppStore((state) => state.addScaleLog);
-  const deleteScaleLog = useAppStore((state) => state.deleteScaleLog);
+  const [filter, setFilter] = useState<TimeFilter>('all');
+  const [selectedDate, setSelectedDate] = useState<string>(getTodayDateString());
 
-  const [date, setDate] = useState(today);
-  const [weight, setWeight] = useState('');
-  const [bmrDraft, setBmrDraft] = useState<string | null>(null);
-  const [bodyFat, setBodyFat] = useState('');
-  const [muscleMass, setMuscleMass] = useState('');
-  const [notes, setNotes] = useState('');
+  const scaleLogs = useAppStore((s) => s.scaleLogs);
+  const settingsBMR = useAppStore((s) => s.settingsBMR);
+  const isSyncing = useAppStore((s) => s.isSyncing);
+  const syncFromSheets = useAppStore((s) => s.syncFromSheets);
 
-  const bmr =
-    bmrDraft ??
-    (currentBMR > 0 ? String(currentBMR) : String(ENERGY_CONFIG.DEFAULT_BMR_KCAL));
+  const filteredLogs = useMemo(
+    () =>
+      scaleLogs
+        .filter((log) => isDateInFilter(log.date, filter, undefined, selectedDate))
+        .sort((a, b) => b.date.localeCompare(a.date)),
+    [scaleLogs, filter, selectedDate]
+  );
 
-  const [photoUri, setPhotoUri] = useState<string | null>(null);
-  const [photoBase64, setPhotoBase64] = useState<string | undefined>(undefined);
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [ocrNotes, setOcrNotes] = useState<string | null>(null);
+  const activeBmr = useMemo(
+    () => getActiveBmrInfo(scaleLogs, settingsBMR),
+    [scaleLogs, settingsBMR]
+  );
 
-  const handlePickScreenshot = async () => {
-    try {
-      const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permissionResult.granted) {
-        Alert.alert(
-          'Permiso necesario',
-          'Necesitamos acceso a la galería para importar la captura'
-        );
-        return;
-      }
+  const latest = filteredLogs[0] ?? scaleLogs[0] ?? null;
+  const oldestInFilter =
+    filteredLogs.length > 1 ? filteredLogs[filteredLogs.length - 1] : null;
+  const periodDelta =
+    latest && oldestInFilter && filteredLogs.length > 1
+      ? Number((latest.weight - oldestInFilter.weight).toFixed(2))
+      : null;
 
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        allowsEditing: true,
-        quality: 0.9,
-        base64: true,
-      });
+  const fatMassKg =
+    latest && latest.bodyFat !== undefined
+      ? Number(((latest.weight * latest.bodyFat) / 100).toFixed(1))
+      : null;
 
-      if (!result.canceled && result.assets && result.assets.length > 0) {
-        const asset = result.assets[0];
-        setPhotoUri(asset.uri);
-        setPhotoBase64(asset.base64 || undefined);
-        setOcrNotes(null);
-      }
-    } catch (e) {
-      console.warn('Error al seleccionar captura:', e);
-    }
-  };
+  const visceralInfo = getVisceralStatus(latest?.visceralFat);
 
-  const handleRunOcr = async () => {
-    if (!photoUri) {
-      Alert.alert('Sin imagen', 'Selecciona primero una captura de la báscula');
-      return;
-    }
+  const chartPoints = useMemo(() => {
+    const source = filteredLogs.length > 0 ? filteredLogs : scaleLogs;
+    return [...source].sort((a, b) => a.date.localeCompare(b.date)).slice(-10);
+  }, [filteredLogs, scaleLogs]);
 
-    setIsAnalyzing(true);
-    try {
-      const data = await analyzeScalePhoto(photoUri, photoBase64);
-      setWeight(String(data.weight));
-      setBmrDraft(String(data.bmr));
-      if (data.bodyFat) setBodyFat(String(data.bodyFat));
-      if (data.muscleMass) setMuscleMass(String(data.muscleMass));
-      setOcrNotes(data.notes || 'Lectura OCR completada con éxito');
-      Alert.alert(
-        '¡Captura Procesada!',
-        `Detectado: ${data.weight} kg, BMR: ${data.bmr} kcal. Revisa los valores y pulsa "Guardar Registro".`
-      );
-    } catch {
-      Alert.alert('Error', 'No se pudieron extraer datos de la imagen');
-    } finally {
-      setIsAnalyzing(false);
-    }
-  };
-
-  const handleSaveScale = () => {
-    const normalizedDate = normalizeDateString(date);
-    if (!normalizedDate) {
-      Alert.alert(
-        'Fecha inválida',
-        'Introduce una fecha válida en formato YYYY-MM-DD o DD/MM/YYYY (ej: 2026-12-10 o 10/12/2026).'
-      );
-      return;
-    }
-
-    const parsedWeight = parseLocalizedNumber(weight);
-    const parsedBmr = parseBmrInput(bmr);
-
-    if (!parsedWeight || parsedWeight <= 0) {
-      Alert.alert('Error', 'Introduce un peso válido en kg');
-      return;
-    }
-
-    if (!parsedBmr || parsedBmr <= 0) {
-      Alert.alert('Error', 'Introduce un BMR válido en kcal');
-      return;
-    }
-
-    const parsedFatRaw = parseLocalizedNumber(bodyFat);
-    const parsedMuscleRaw = parseLocalizedNumber(muscleMass);
-    const parsedFat = parsedFatRaw !== null && parsedFatRaw > 0 ? parsedFatRaw : undefined;
-    const parsedMuscle =
-      parsedMuscleRaw !== null && parsedMuscleRaw > 0 ? parsedMuscleRaw : undefined;
-
-    addScaleLog({
-      date: normalizedDate,
-      weight: parsedWeight,
-      bmr: parsedBmr,
-      bodyFat: parsedFat,
-      muscleMass: parsedMuscle,
-      photoUri: photoUri || undefined,
-      notes: notes.trim() || (ocrNotes ? 'Importado con OCR' : undefined),
-    });
-
-    Alert.alert(
-      '¡Registro Guardado!',
-      `Fecha: ${normalizedDate}\nPeso: ${parsedWeight} kg · BMR: ${parsedBmr} kcal.`
-    );
-
-    setDate(normalizedDate);
-    setWeight('');
-    setBmrDraft(null);
-    setBodyFat('');
-    setMuscleMass('');
-    setNotes('');
-    setPhotoUri(null);
-    setPhotoBase64(undefined);
-    setOcrNotes(null);
-  };
-
-  const confirmDeleteScaleLog = (id: string, logDate: string, logWeight: number) => {
-    Alert.alert(
-      'Eliminar registro',
-      `¿Seguro que quieres eliminar el pesaje de ${logWeight} kg del ${logDate}?`,
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Eliminar', style: 'destructive', onPress: () => deleteScaleLog(id) },
-      ]
-    );
-  };
-
-  const latestScale = scaleLogs[0];
+  const minWeight =
+    chartPoints.length > 0 ? Math.min(...chartPoints.map((p) => p.weight)) : 0;
+  const maxWeight =
+    chartPoints.length > 0 ? Math.max(...chartPoints.map((p) => p.weight)) : 0;
+  const weightRange = Math.max(0.5, maxWeight - minWeight);
 
   return (
-    <ScreenScroll>
+    <ScreenScroll
+      refreshControl={
+        <RefreshControl
+          refreshing={isSyncing}
+          onRefresh={() => {
+            void syncFromSheets();
+          }}
+          tintColor={Colors.scale}
+          colors={[Colors.scale]}
+        />
+      }>
+      <SyncStatusBanner />
+      <PeriodFilter
+        value={filter}
+        onChange={setFilter}
+        selectedDate={selectedDate}
+        onSelectDate={setSelectedDate}
+        accentColor={Colors.scale}
+      />
+
+      {/* Hero Weight & Reference BMR Card */}
       <HeroCard>
         <HeroTopRow>
           <View>
-            <HeroLabel>BMR DIARIO DE REFERENCIA</HeroLabel>
-            <HeroBmrValue>{currentBMR} kcal</HeroBmrValue>
+            <HeroLabel>COMPOSICIÓN CORPORAL · BÁSCULA</HeroLabel>
+            <HeroValue>{latest ? `${latest.weight} kg` : '-- kg'}</HeroValue>
             <HeroSubtitle>
-              Este gasto basal se aplica automáticamente al balance del Dashboard.
+              {latest
+                ? `Último pesaje: ${latest.date}`
+                : 'Sin registros en la pestaña "Bascula"'}
             </HeroSubtitle>
           </View>
-          <HeroIconBox>
-            <Ionicons name="flame" size={28} color={Colors.scale} />
-          </HeroIconBox>
+
+          {periodDelta !== null ? (
+            <DeltaPill $bg={periodDelta <= 0 ? Colors.primaryBg : Colors.surplusBg}>
+              <Ionicons
+                name={periodDelta <= 0 ? 'trending-down' : 'trending-up'}
+                size={14}
+                color={periodDelta <= 0 ? Colors.primary : Colors.surplus}
+              />
+              <DeltaPillText $color={periodDelta <= 0 ? Colors.primary : Colors.surplus}>
+                {periodDelta > 0 ? `+${periodDelta}` : periodDelta} kg
+              </DeltaPillText>
+            </DeltaPill>
+          ) : null}
         </HeroTopRow>
 
-        {latestScale ? (
-          <HeroLatestRow>
-            <HeroLatestText>
-              Último peso registrado: <Bold>{latestScale.weight} kg</Bold> ({latestScale.date})
-            </HeroLatestText>
-          </HeroLatestRow>
-        ) : null}
+        <HeroBmrRow>
+          <HeroBmrText>
+            BMR activo en TDEE: <Bold>{activeBmr.bmr} kcal/día</Bold>
+          </HeroBmrText>
+          <HeroBmrBadge>
+            <HeroBmrBadgeText>
+              {activeBmr.source === 'bioimpedance' ? 'Sheet Bascula' : 'Ajustes'}
+            </HeroBmrBadgeText>
+          </HeroBmrBadge>
+        </HeroBmrRow>
       </HeroCard>
 
+      {/* High-Value Coach & Nutritionist Composition Grid */}
+      <StatsGrid>
+        <StatsRow>
+          <StatCard
+            title="Grasa Corporal"
+            value={latest?.bodyFat !== undefined ? `${latest.bodyFat}%` : '--%'}
+            subtitle={fatMassKg !== null ? `${fatMassKg} kg masa grasa` : 'Añade Grasa_pct'}
+            icon="water-outline"
+            color={Colors.surplus}
+            bgLight={Colors.surplusBg}
+          />
+          <StatCard
+            title="Músculo Esq."
+            value={
+              latest?.skeletalMuscleMass !== undefined
+                ? `${latest.skeletalMuscleMass} kg`
+                : latest?.muscleMass !== undefined
+                ? `${latest.muscleMass} kg`
+                : '-- kg'
+            }
+            subtitle={
+              latest?.skeletalMuscleMass !== undefined && latest?.muscleMass !== undefined
+                ? `Músculo total: ${latest.muscleMass} kg`
+                : 'Masa muscular entrenable'
+            }
+            icon="barbell-outline"
+            color={Colors.primary}
+            bgLight={Colors.primaryBg}
+          />
+        </StatsRow>
+
+        <StatsRow>
+          <StatCard
+            title="Grasa Visceral"
+            value={latest?.visceralFat !== undefined ? `${latest.visceralFat}` : '--'}
+            subtitle={visceralInfo.label}
+            icon="heart-outline"
+            color={visceralInfo.color}
+            bgLight={visceralInfo.bg}
+          />
+          <StatCard
+            title="Agua Corporal"
+            value={latest?.bodyWaterPct !== undefined ? `${latest.bodyWaterPct}%` : '--%'}
+            subtitle="Control hidratación BIA"
+            icon="rainy-outline"
+            color={Colors.steps}
+            bgLight={Colors.stepsBg}
+          />
+        </StatsRow>
+      </StatsGrid>
+
+      {/* Weight Evolution Mini Chart */}
       <Card>
         <CardHeader>
           <CardHeaderLeft>
             <IconBox $bg={Colors.scaleBg}>
-              <Ionicons name="scale" size={20} color={Colors.scale} />
+              <Ionicons name="analytics" size={18} color={Colors.scale} />
             </IconBox>
             <HeaderTextWrap>
-              <CardTitle>Nuevo Registro de Báscula</CardTitle>
-              <CardSubtitle>Vía captura de pantalla (OCR) o manual</CardSubtitle>
+              <CardTitle>Evolución de Peso</CardTitle>
+              <CardSubtitle>Últimos {chartPoints.length} pesajes registrados</CardSubtitle>
             </HeaderTextWrap>
           </CardHeaderLeft>
         </CardHeader>
 
-        <OcrBox>
-          <OcrSectionTitle>📸 Importar Captura de App de Báscula (OCR IA)</OcrSectionTitle>
-
-          {photoUri ? (
-            <ScreenshotPreviewWrapper>
-              <ScreenshotPreview source={{ uri: photoUri }} resizeMode="contain" />
-              <RemoveScreenshotBtn onPress={() => setPhotoUri(null)}>
-                <Ionicons name="close-circle" size={24} color={Colors.danger} />
-              </RemoveScreenshotBtn>
-            </ScreenshotPreviewWrapper>
-          ) : (
-            <ImportScreenshotBtn onPress={handlePickScreenshot}>
-              <Ionicons name="cloud-upload-outline" size={24} color={Colors.scale} />
-              <ImportScreenshotText>Seleccionar Captura de Pantalla</ImportScreenshotText>
-              <ImportScreenshotSub>
-                Reconoce peso, BMR y % grasa automáticamente
-              </ImportScreenshotSub>
-            </ImportScreenshotBtn>
-          )}
-
-          {photoUri ? (
-            <RunOcrButton onPress={handleRunOcr} disabled={isAnalyzing}>
-              {isAnalyzing ? (
-                <ActivityIndicator size="small" color="#000000" />
-              ) : (
-                <>
-                  <Ionicons name="scan-outline" size={18} color="#000000" />
-                  <RunOcrButtonText>Extraer Datos con IA</RunOcrButtonText>
-                </>
-              )}
-            </RunOcrButton>
-          ) : null}
-
-          {ocrNotes ? (
-            <OcrNotesBox>
-              <Ionicons name="checkmark-circle-outline" size={16} color={Colors.scale} />
-              <OcrNotesText>{ocrNotes}</OcrNotesText>
-            </OcrNotesBox>
-          ) : null}
-        </OcrBox>
-
-        <DateLabelRow>
-          <FieldLabel>Fecha del registro (YYYY-MM-DD o DD/MM/YYYY):</FieldLabel>
-          {date !== today ? (
-            <TouchableOpacity onPress={() => setDate(today)} activeOpacity={0.7}>
-              <TodayQuickBtn>Hoy</TodayQuickBtn>
-            </TouchableOpacity>
-          ) : null}
-        </DateLabelRow>
-        <StyledInput
-          value={date}
-          onChangeText={setDate}
-          placeholder="YYYY-MM-DD o DD/MM/YYYY"
-          placeholderTextColor={Colors.textMuted}
-        />
-
-        <FormRow>
-          <HalfCol>
-            <FieldLabel>Peso (kg) *:</FieldLabel>
-            <StyledInput
-              $highlight
-              value={weight}
-              onChangeText={setWeight}
-              keyboardType="decimal-pad"
-              placeholder="Ej: 76.5"
-              placeholderTextColor={Colors.textMuted}
-            />
-          </HalfCol>
-
-          <HalfCol>
-            <FieldLabel>BMR / TMB (kcal) *:</FieldLabel>
-            <StyledInput
-              $highlight
-              value={bmr}
-              onChangeText={setBmrDraft}
-              keyboardType="numeric"
-              placeholder="Ej: 1857"
-              placeholderTextColor={Colors.textMuted}
-            />
-          </HalfCol>
-        </FormRow>
-
-        <FormRow>
-          <HalfCol>
-            <FieldLabel>Grasa Corporal (%):</FieldLabel>
-            <StyledInput
-              value={bodyFat}
-              onChangeText={setBodyFat}
-              keyboardType="decimal-pad"
-              placeholder="Opcional (ej: 14.5)"
-              placeholderTextColor={Colors.textMuted}
-            />
-          </HalfCol>
-
-          <HalfCol>
-            <FieldLabel>Masa Muscular (kg):</FieldLabel>
-            <StyledInput
-              value={muscleMass}
-              onChangeText={setMuscleMass}
-              keyboardType="decimal-pad"
-              placeholder="Opcional (ej: 61.2)"
-              placeholderTextColor={Colors.textMuted}
-            />
-          </HalfCol>
-        </FormRow>
-
-        <FieldLabel>Notas adicionales:</FieldLabel>
-        <StyledInput
-          value={notes}
-          onChangeText={setNotes}
-          placeholder="Ej: En ayunas, antes de desayunar"
-          placeholderTextColor={Colors.textMuted}
-        />
-
-        <SaveScaleButton onPress={handleSaveScale} activeOpacity={0.8}>
-          <Ionicons name="checkmark-done" size={20} color="#000000" />
-          <SaveScaleButtonText>Guardar Registro de Báscula</SaveScaleButtonText>
-        </SaveScaleButton>
+        {chartPoints.length >= 2 ? (
+          <MiniChartContainer>
+            {chartPoints.map((pt) => {
+              const normalized = (pt.weight - minWeight) / weightRange;
+              const heightPct = Math.round(28 + normalized * 64);
+              return (
+                <MiniBarCol key={pt.id}>
+                  <MiniBarTopLabel>{pt.weight.toFixed(1)}</MiniBarTopLabel>
+                  <MiniBarTrack>
+                    <MiniBarFill $heightPct={heightPct} />
+                  </MiniBarTrack>
+                  <MiniBarDate>{formatShortDate(pt.date)}</MiniBarDate>
+                </MiniBarCol>
+              );
+            })}
+          </MiniChartContainer>
+        ) : (
+          <EmptyInlineText>
+            Se necesitan al menos 2 pesajes en la pestaña &quot;Bascula&quot; para mostrar la
+            tendencia.
+          </EmptyInlineText>
+        )}
       </Card>
 
-      <SectionTitle>Historial de Pesajes ({scaleLogs.length})</SectionTitle>
+      {/* Read-Only Weigh-in History */}
+      <SectionTitle>Historial de Báscula ({filteredLogs.length})</SectionTitle>
 
-      {scaleLogs.length === 0 ? (
+      {filteredLogs.length === 0 ? (
         <EmptyCard>
-          <Ionicons name="scale-outline" size={40} color={Colors.textMuted} />
+          <Ionicons name="scale-outline" size={38} color={Colors.textMuted} />
           <EmptyCardTitle>Sin registros de báscula</EmptyCardTitle>
           <EmptyCardSub>
-            Sube una captura de tu báscula de bioimpedancia o introduce un pesaje arriba.
+            Crea la pestaña &quot;Bascula&quot; en tu Google Sheet y desliza hacia abajo para
+            sincronizar tus pesajes en ayunas.
           </EmptyCardSub>
+
+          <SchemaBox>
+            <SchemaTitle>Columnas recomendadas en pestaña &quot;Bascula&quot;</SchemaTitle>
+            <SchemaCols>
+              Fecha · Peso_kg · BMR_kcal · Grasa_pct · Musculo_Esqueletico_kg · Grasa_Visceral ·
+              Agua_pct · Notas
+            </SchemaCols>
+          </SchemaBox>
         </EmptyCard>
       ) : (
-        scaleLogs.map((log, index) => {
-          const nextLog = scaleLogs[index + 1];
-          const diff = nextLog ? Number((log.weight - nextLog.weight).toFixed(1)) : null;
+        filteredLogs.map((log, index) => {
+          const nextLog = filteredLogs[index + 1];
+          const diff = nextLog ? Number((log.weight - nextLog.weight).toFixed(2)) : null;
 
           return (
             <ScaleHistoryCard key={log.id}>
@@ -402,38 +308,59 @@ export function ScaleScreen() {
                 </View>
 
                 {diff !== null ? (
-                  <DiffBadge $bg={diff < 0 ? Colors.primaryBg : Colors.surplusBg}>
-                    <DiffBadgeText $color={diff < 0 ? Colors.primary : Colors.surplus}>
+                  <DiffBadge $bg={diff <= 0 ? Colors.primaryBg : Colors.surplusBg}>
+                    <DiffBadgeText $color={diff <= 0 ? Colors.primary : Colors.surplus}>
                       {diff > 0 ? `+${diff}` : diff} kg
                     </DiffBadgeText>
                   </DiffBadge>
                 ) : null}
               </HistoryTopRow>
 
-              <HistoryMetricsRow>
-                <HistoryMetric>
-                  BMR: <Bold>{log.bmr} kcal</Bold>
-                </HistoryMetric>
+              <HistoryMetricsGrid>
+                {log.bmr > 0 ? (
+                  <MetricPill>
+                    <MetricPillText>
+                      BMR: <Bold>{log.bmr} kcal</Bold>
+                    </MetricPillText>
+                  </MetricPill>
+                ) : null}
                 {log.bodyFat !== undefined ? (
-                  <HistoryMetric>
-                    Grasa: <Bold>{log.bodyFat}%</Bold>
-                  </HistoryMetric>
+                  <MetricPill>
+                    <MetricPillText>
+                      Grasa: <Bold>{log.bodyFat}%</Bold>
+                    </MetricPillText>
+                  </MetricPill>
                 ) : null}
-                {log.muscleMass !== undefined ? (
-                  <HistoryMetric>
-                    Músculo: <Bold>{log.muscleMass} kg</Bold>
-                  </HistoryMetric>
+                {log.skeletalMuscleMass !== undefined ? (
+                  <MetricPill>
+                    <MetricPillText>
+                      Músc. Esq.: <Bold>{log.skeletalMuscleMass} kg</Bold>
+                    </MetricPillText>
+                  </MetricPill>
+                ) : log.muscleMass !== undefined ? (
+                  <MetricPill>
+                    <MetricPillText>
+                      Músculo: <Bold>{log.muscleMass} kg</Bold>
+                    </MetricPillText>
+                  </MetricPill>
                 ) : null}
-              </HistoryMetricsRow>
+                {log.visceralFat !== undefined ? (
+                  <MetricPill>
+                    <MetricPillText>
+                      Visceral: <Bold>{log.visceralFat}</Bold>
+                    </MetricPillText>
+                  </MetricPill>
+                ) : null}
+                {log.bodyWaterPct !== undefined ? (
+                  <MetricPill>
+                    <MetricPillText>
+                      Agua: <Bold>{log.bodyWaterPct}%</Bold>
+                    </MetricPillText>
+                  </MetricPill>
+                ) : null}
+              </HistoryMetricsGrid>
 
-              <HistoryFooter>
-                <HistoryNotesText>{log.notes || ''}</HistoryNotesText>
-                <DeleteButton
-                  onPress={() => confirmDeleteScaleLog(log.id, log.date, log.weight)}>
-                  <Ionicons name="trash-outline" size={15} color={Colors.danger} />
-                  <DeleteButtonText>Eliminar</DeleteButtonText>
-                </DeleteButton>
-              </HistoryFooter>
+              {log.notes ? <HistoryNotesText>{log.notes}</HistoryNotesText> : null}
             </ScaleHistoryCard>
           );
         })

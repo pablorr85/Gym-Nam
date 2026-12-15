@@ -17,33 +17,35 @@ import { env } from '@/config/env';
 
 export { getTodayDateString };
 
-const SCALE_LOGS_BACKUP_KEY = '@gymnam/scale_logs_v1';
-
 const sanitizeOptionalPositive = (value: unknown): number | undefined => {
   if (typeof value !== 'number') return undefined;
   return Number.isFinite(value) && value > 0 ? value : undefined;
 };
 
 export const normalizeAndSortScaleLogs = (logs: ScaleLog[]): ScaleLog[] => {
-  const byId = new Map<string, ScaleLog>();
+  const byDate = new Map<string, ScaleLog>();
 
   for (const log of logs) {
-    if (!log || !log.id) continue;
+    if (!log) continue;
     const normalizedDate = normalizeDateString(log.date) || String(log.date || '').trim();
-    if (!normalizedDate) continue;
+    if (!normalizedDate || !Number.isFinite(log.weight) || log.weight <= 0) continue;
 
-    byId.set(log.id, {
+    byDate.set(normalizedDate, {
       ...log,
+      id: log.id || `sheet_scale_${normalizedDate}`,
       date: normalizedDate,
-      weight: Number.isFinite(log.weight) ? log.weight : 0,
-      bmr: Number.isFinite(log.bmr) ? Math.round(log.bmr) : 0,
+      weight: Number(log.weight),
+      bmr: Number.isFinite(log.bmr) && log.bmr > 0 ? Math.round(log.bmr) : 0,
       bodyFat: sanitizeOptionalPositive(log.bodyFat),
+      skeletalMuscleMass: sanitizeOptionalPositive(log.skeletalMuscleMass),
       muscleMass: sanitizeOptionalPositive(log.muscleMass),
+      visceralFat: sanitizeOptionalPositive(log.visceralFat),
+      bodyWaterPct: sanitizeOptionalPositive(log.bodyWaterPct),
       createdAt: Number.isFinite(log.createdAt) ? log.createdAt : Date.now(),
     });
   }
 
-  return Array.from(byId.values()).sort((a, b) => {
+  return Array.from(byDate.values()).sort((a, b) => {
     const dateCmp = b.date.localeCompare(a.date);
     if (dateCmp !== 0) return dateCmp;
     return (b.createdAt || 0) - (a.createdAt || 0);
@@ -56,34 +58,17 @@ const deriveLatestBmr = (sortedLogs: ScaleLog[], fallbackBmr: number): number =>
   return fallbackBmr > 0 ? Math.round(fallbackBmr) : ENERGY_CONFIG.DEFAULT_BMR_KCAL;
 };
 
-const persistScaleLogsBackup = (logs: ScaleLog[]): void => {
-  void AsyncStorage.setItem(SCALE_LOGS_BACKUP_KEY, JSON.stringify(logs)).catch((err) => {
-    console.warn('Error guardando respaldo de scaleLogs:', err);
-  });
-};
-
-const loadScaleLogsBackup = async (): Promise<ScaleLog[]> => {
-  try {
-    const raw = await AsyncStorage.getItem(SCALE_LOGS_BACKUP_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as ScaleLog[]) : [];
-  } catch {
-    return [];
-  }
-};
-
 interface AppState {
-  // === Bioimpedance Scale State (INTACT) ===
+  // === Synced Read-Only Google Sheets Data (Deporte, Comida, Bascula) ===
+  sportRows: SportRow[];
+  foodRows: FoodRow[];
   scaleLogs: ScaleLog[];
   currentBMR: number;
 
-  // === Settings & Google Sheets Sync State ===
+  // === Settings & Sync State ===
   spreadsheetId: string;
   settingsBMR: number; // Configurable fallback BMR (default 1857 kcal)
   targetSteps: number;
-  sportRows: SportRow[];
-  foodRows: FoodRow[];
   lastSyncedAt: string | null;
 
   // === Transient Sync UI State (not persisted) ===
@@ -91,10 +76,7 @@ interface AppState {
   syncError: string | null;
   hasHydrated: boolean;
 
-  // === Bioimpedance Scale Actions (INTACT) ===
-  addScaleLog: (scaleLog: Omit<ScaleLog, 'id' | 'createdAt'>) => void;
-  deleteScaleLog: (id: string) => void;
-  setCurrentBMR: (bmr: number) => void;
+  // === Derived Selectors ===
   getWeightTrend: () => WeightTrend;
 
   // === Settings & Sync Actions ===
@@ -110,66 +92,19 @@ interface AppState {
 export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
-      // Bioimpedance Scale defaults (preserve existing AsyncStorage data)
+      sportRows: [],
+      foodRows: [],
       scaleLogs: [],
       currentBMR: ENERGY_CONFIG.DEFAULT_BMR_KCAL,
 
-      // Sheets & Settings defaults
       spreadsheetId: extractSpreadsheetId(env.defaultSpreadsheetId),
       settingsBMR: ENERGY_CONFIG.DEFAULT_BMR_KCAL,
       targetSteps: 10000,
-      sportRows: [],
-      foodRows: [],
       lastSyncedAt: null,
 
-      // Transient flags
       isSyncing: false,
       syncError: null,
       hasHydrated: false,
-
-      // === Bioimpedance Scale Actions ===
-      addScaleLog: (scaleLogData) => {
-        const normalizedDate =
-          normalizeDateString(scaleLogData.date) || getTodayDateString();
-
-        const newScaleLog: ScaleLog = {
-          ...scaleLogData,
-          date: normalizedDate,
-          weight: Number(scaleLogData.weight),
-          bmr: Math.round(scaleLogData.bmr),
-          bodyFat: sanitizeOptionalPositive(scaleLogData.bodyFat),
-          muscleMass: sanitizeOptionalPositive(scaleLogData.muscleMass),
-          id: `s_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-          createdAt: Date.now(),
-        };
-
-        set((state) => {
-          const sorted = normalizeAndSortScaleLogs([newScaleLog, ...state.scaleLogs]);
-          persistScaleLogsBackup(sorted);
-          return {
-            scaleLogs: sorted,
-            currentBMR: deriveLatestBmr(sorted, state.settingsBMR),
-          };
-        });
-      },
-
-      deleteScaleLog: (id) => {
-        set((state) => {
-          const remaining = normalizeAndSortScaleLogs(
-            state.scaleLogs.filter((s) => s.id !== id)
-          );
-          persistScaleLogsBackup(remaining);
-          return {
-            scaleLogs: remaining,
-            currentBMR: deriveLatestBmr(remaining, state.settingsBMR),
-          };
-        });
-      },
-
-      setCurrentBMR: (bmr) => {
-        const safeBmr = Math.max(500, Math.round(bmr));
-        set({ currentBMR: safeBmr });
-      },
 
       getWeightTrend: () => {
         const state = get();
@@ -183,7 +118,6 @@ export const useAppStore = create<AppState>()(
         }
 
         const sorted = normalizeAndSortScaleLogs(state.scaleLogs);
-
         const latest = sorted[0];
         const previous = sorted.length > 1 ? sorted[1] : null;
 
@@ -202,7 +136,6 @@ export const useAppStore = create<AppState>()(
         };
       },
 
-      // === Settings & Sync Actions ===
       setSpreadsheetId: async (rawInput) => {
         const cleanId = await saveSpreadsheetId(rawInput);
         set({ spreadsheetId: cleanId, syncError: null });
@@ -213,7 +146,7 @@ export const useAppStore = create<AppState>()(
         const safeBmr = Math.max(800, Math.min(5000, Math.round(bmr)));
         set((state) => ({
           settingsBMR: safeBmr,
-          currentBMR: state.scaleLogs.length === 0 ? safeBmr : state.currentBMR,
+          currentBMR: deriveLatestBmr(state.scaleLogs, safeBmr),
         }));
       },
 
@@ -240,55 +173,54 @@ export const useAppStore = create<AppState>()(
 
         try {
           const payload = await fetchAndSyncSheets(targetId);
-          set({
+          const normalizedScale = normalizeAndSortScaleLogs(payload.scaleLogs || []);
+
+          set((prev) => ({
             spreadsheetId: payload.spreadsheetId,
             sportRows: payload.sportRows,
             foodRows: payload.foodRows,
+            scaleLogs: normalizedScale,
+            currentBMR: deriveLatestBmr(normalizedScale, prev.settingsBMR),
             lastSyncedAt: payload.lastSyncedAt,
             isSyncing: false,
             syncError: null,
-          });
+          }));
           return { ok: true };
         } catch (err) {
           const message =
             err instanceof Error
               ? err.message
               : 'Error desconocido al sincronizar con Google Sheets.';
-          // Keep existing cached sportRows/foodRows intact for offline viewing
+          // Keep existing cached rows intact for offline viewing
           set({ isSyncing: false, syncError: message });
           return { ok: false, error: message };
         }
       },
 
       hydrateExternalStorage: async () => {
-        const [storedId, cached, backupScaleLogs] = await Promise.all([
+        const [storedId, cached] = await Promise.all([
           loadSpreadsheetId(),
           loadCachedSheets(),
-          loadScaleLogsBackup(),
         ]);
 
         const state = get();
         const updates: Partial<AppState> = {};
 
-        // Merge & normalize scaleLogs from Zustand + dedicated backup key
-        const mergedScaleLogs = normalizeAndSortScaleLogs([
-          ...backupScaleLogs,
-          ...state.scaleLogs,
-        ]);
-
-        if (mergedScaleLogs.length > 0) {
-          updates.scaleLogs = mergedScaleLogs;
-          updates.currentBMR = deriveLatestBmr(mergedScaleLogs, state.settingsBMR);
-          persistScaleLogsBackup(mergedScaleLogs);
-        }
-
         if (!state.spreadsheetId && storedId) {
           updates.spreadsheetId = storedId;
         }
-        if (state.sportRows.length === 0 && state.foodRows.length === 0 && cached) {
-          updates.sportRows = cached.sportRows;
-          updates.foodRows = cached.foodRows;
-          updates.lastSyncedAt = cached.lastSyncedAt;
+
+        if (cached) {
+          const normalizedScale = normalizeAndSortScaleLogs(cached.scaleLogs || []);
+          if (state.sportRows.length === 0 && state.foodRows.length === 0) {
+            updates.sportRows = cached.sportRows || [];
+            updates.foodRows = cached.foodRows || [];
+            updates.lastSyncedAt = cached.lastSyncedAt;
+          }
+          if (state.scaleLogs.length === 0 && normalizedScale.length > 0) {
+            updates.scaleLogs = normalizedScale;
+            updates.currentBMR = deriveLatestBmr(normalizedScale, state.settingsBMR);
+          }
           if (!updates.spreadsheetId && !state.spreadsheetId && cached.spreadsheetId) {
             updates.spreadsheetId = cached.spreadsheetId;
           }
@@ -301,12 +233,14 @@ export const useAppStore = create<AppState>()(
 
       clearSheetCache: async () => {
         await clearCachedSheets();
-        set({
+        set((state) => ({
           sportRows: [],
           foodRows: [],
+          scaleLogs: [],
+          currentBMR: state.settingsBMR || ENERGY_CONFIG.DEFAULT_BMR_KCAL,
           lastSyncedAt: null,
           syncError: null,
-        });
+        }));
       },
 
       setHasHydrated: (hydrated) => set({ hasHydrated: hydrated }),
@@ -314,11 +248,8 @@ export const useAppStore = create<AppState>()(
     {
       name: 'gymnam-storage',
       storage: createJSONStorage(() => AsyncStorage),
-      // Keep gymnam-storage lightweight (never duplicate large Sheets CSV caches here;
-      // Sheets data lives in @gymnam/sheets_cache_v1 so scaleLogs is never at risk of
-      // hitting Android AsyncStorage CursorWindow limits).
+      // Keep gymnam-storage lightweight; bulk CSV caches live in @gymnam/sheets_cache_v1
       partialize: (state) => ({
-        scaleLogs: state.scaleLogs,
         currentBMR: state.currentBMR,
         spreadsheetId: state.spreadsheetId,
         settingsBMR: state.settingsBMR,

@@ -215,7 +215,7 @@ export const buildCombinedBodySeries = (
     }
   }
 
-  // Overlay Bioimpedance Scale logs (takes priority & adds bodyFat/muscleMass/bmr)
+  // Overlay Bioimpedance Scale logs (takes priority & adds body composition metrics)
   const sortedScale = [...scaleLogs].sort((a, b) => a.createdAt - b.createdAt);
   for (const log of sortedScale) {
     if (log.weight > 0 && isDateInFilter(log.date, filter, referenceDate)) {
@@ -224,7 +224,10 @@ export const buildCombinedBodySeries = (
         weightKg: Number(log.weight.toFixed(1)),
         source: 'bioimpedance',
         bodyFat: log.bodyFat,
+        skeletalMuscleMass: log.skeletalMuscleMass,
         muscleMass: log.muscleMass,
+        visceralFat: log.visceralFat,
+        bodyWaterPct: log.bodyWaterPct,
         bmr: log.bmr,
       });
     }

@@ -5,7 +5,10 @@ export interface CombinedBodyPoint {
   weightKg: number;
   source: 'bioimpedance' | 'sheet';
   bodyFat?: number;
+  skeletalMuscleMass?: number;
   muscleMass?: number;
+  visceralFat?: number;
+  bodyWaterPct?: number;
   bmr?: number;
 }
 

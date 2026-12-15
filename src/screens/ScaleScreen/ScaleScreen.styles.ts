@@ -6,13 +6,14 @@ export const HeroCard = styled.View`
   padding: 18px;
   border-width: 1px;
   border-color: ${({ theme }) => theme.colors.scale};
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 `;
 
 export const HeroTopRow = styled.View`
   flex-direction: row;
   justify-content: space-between;
   align-items: flex-start;
+  gap: 10px;
 `;
 
 export const HeroLabel = styled.Text`
@@ -22,203 +23,125 @@ export const HeroLabel = styled.Text`
   letter-spacing: 0.8px;
 `;
 
-export const HeroBmrValue = styled.Text`
-  font-size: 32px;
+export const HeroValue = styled.Text`
+  font-size: 34px;
   font-weight: 900;
   color: ${({ theme }) => theme.colors.text};
-  margin-vertical: 4px;
+  margin-vertical: 3px;
+  letter-spacing: -0.6px;
 `;
 
 export const HeroSubtitle = styled.Text`
   font-size: 12px;
   color: ${({ theme }) => theme.colors.textSecondary};
-  max-width: 240px;
   line-height: 16px;
 `;
 
-export const HeroIconBox = styled.View`
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
-  background-color: ${({ theme }) => theme.colors.scaleBg};
-  justify-content: center;
+export const DeltaPill = styled.View<{ $bg: string }>`
+  flex-direction: row;
   align-items: center;
+  gap: 4px;
+  padding-horizontal: 10px;
+  padding-vertical: 6px;
+  border-radius: 10px;
+  background-color: ${({ $bg }) => $bg};
 `;
 
-export const HeroLatestRow = styled.View`
+export const DeltaPillText = styled.Text<{ $color: string }>`
+  font-size: 13px;
+  font-weight: 800;
+  color: ${({ $color }) => $color};
+`;
+
+export const HeroBmrRow = styled.View`
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
   border-top-width: 1px;
   border-top-color: ${({ theme }) => theme.colors.border};
   padding-top: 10px;
   margin-top: 12px;
 `;
 
-export const HeroLatestText = styled.Text`
+export const HeroBmrText = styled.Text`
   font-size: 12px;
   color: ${({ theme }) => theme.colors.textSecondary};
 `;
 
-export const OcrBox = styled.View`
-  background-color: ${({ theme }) => theme.colors.background};
-  border-radius: 14px;
-  padding: 14px;
-  margin-bottom: 16px;
-  border-width: 1px;
-  border-color: ${({ theme }) => theme.colors.border};
+export const HeroBmrBadge = styled.View`
+  background-color: ${({ theme }) => theme.colors.scaleBg};
+  padding-horizontal: 9px;
+  padding-vertical: 4px;
+  border-radius: 8px;
 `;
 
-export const OcrSectionTitle = styled.Text`
-  font-size: 12px;
-  font-weight: 700;
+export const HeroBmrBadgeText = styled.Text`
+  font-size: 11px;
+  font-weight: 800;
   color: ${({ theme }) => theme.colors.scale};
-  margin-bottom: 10px;
-  text-transform: uppercase;
 `;
 
-export const ImportScreenshotBtn = styled.TouchableOpacity`
-  align-items: center;
-  justify-content: center;
+export const StatsGrid = styled.View`
+  margin-bottom: 4px;
+`;
+
+export const MiniChartContainer = styled.View`
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: 112px;
+  background-color: ${({ theme }) => theme.colors.background};
+  border-radius: 12px;
+  padding-horizontal: 8px;
+  padding-top: 10px;
+  padding-bottom: 8px;
   border-width: 1px;
   border-color: ${({ theme }) => theme.colors.border};
-  border-style: dashed;
-  border-radius: 12px;
-  padding-vertical: 20px;
   gap: 4px;
 `;
 
-export const ImportScreenshotText = styled.Text`
-  font-size: 13px;
-  font-weight: 700;
-  color: ${({ theme }) => theme.colors.text};
-  margin-top: 4px;
-`;
-
-export const ImportScreenshotSub = styled.Text`
-  font-size: 11px;
-  color: ${({ theme }) => theme.colors.textMuted};
-`;
-
-export const ScreenshotPreviewWrapper = styled.View`
-  position: relative;
-  height: 180px;
-  border-radius: 12px;
-  overflow: hidden;
-  margin-bottom: 10px;
-`;
-
-export const ScreenshotPreview = styled.Image`
-  width: 100%;
+export const MiniBarCol = styled.View`
+  flex: 1;
+  align-items: center;
   height: 100%;
-  background-color: #000000;
+  justify-content: flex-end;
 `;
 
-export const RemoveScreenshotBtn = styled.TouchableOpacity`
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  background-color: rgba(0, 0, 0, 0.6);
-  border-radius: 20px;
-`;
-
-export const RunOcrButton = styled.TouchableOpacity`
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background-color: ${({ theme }) => theme.colors.scale};
-  border-radius: 12px;
-  padding-vertical: 12px;
-`;
-
-export const RunOcrButtonText = styled.Text`
-  font-size: 14px;
-  font-weight: 800;
-  color: #000000;
-`;
-
-export const OcrNotesBox = styled.View`
-  flex-direction: row;
-  align-items: center;
-  gap: 6px;
-  background-color: ${({ theme }) => theme.colors.scaleBg};
-  border-radius: 10px;
-  padding: 10px;
-  margin-top: 8px;
-`;
-
-export const OcrNotesText = styled.Text`
-  font-size: 12px;
-  color: ${({ theme }) => theme.colors.scale};
-  flex: 1;
-`;
-
-export const DateLabelRow = styled.View`
-  flex-direction: row;
-  justify-content: space-between;
-  align-items: center;
-`;
-
-export const FieldLabel = styled.Text`
-  font-size: 12px;
-  font-weight: 700;
+export const MiniBarTopLabel = styled.Text`
+  font-size: 9px;
   color: ${({ theme }) => theme.colors.textSecondary};
-  text-transform: uppercase;
-  margin-bottom: 6px;
-  margin-top: 8px;
+  font-weight: 700;
+  margin-bottom: 3px;
 `;
 
-export const TodayQuickBtn = styled.Text`
-  font-size: 12px;
-  font-weight: 800;
-  color: ${({ theme }) => theme.colors.scale};
-  padding-horizontal: 8px;
-  padding-vertical: 2px;
-`;
-
-export const StyledInput = styled.TextInput<{ $highlight?: boolean }>`
-  background-color: ${({ theme }) => theme.colors.background};
-  border-radius: 12px;
-  border-width: 1px;
-  border-color: ${({ theme }) => theme.colors.border};
-  padding-horizontal: 14px;
-  padding-vertical: 10px;
-  color: ${({ theme }) => theme.colors.text};
-  font-size: ${({ $highlight }) => ($highlight ? '16px' : '15px')};
-  font-weight: ${({ $highlight }) => ($highlight ? '700' : '400')};
-`;
-
-export const FormRow = styled.View`
-  flex-direction: row;
-  gap: 12px;
-`;
-
-export const HalfCol = styled.View`
+export const MiniBarTrack = styled.View`
   flex: 1;
-`;
-
-export const SaveScaleButton = styled.TouchableOpacity`
-  flex-direction: row;
+  width: 65%;
+  justify-content: flex-end;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background-color: ${({ theme }) => theme.colors.scale};
-  border-radius: 14px;
-  padding-vertical: 14px;
-  margin-top: 18px;
 `;
 
-export const SaveScaleButtonText = styled.Text`
-  font-size: 15px;
-  font-weight: 800;
-  color: #000000;
+export const MiniBarFill = styled.View<{ $heightPct: number }>`
+  width: 100%;
+  height: ${({ $heightPct }) => `${$heightPct}%`};
+  background-color: ${({ theme }) => theme.colors.scale};
+  border-radius: 4px;
+  min-height: 6px;
+`;
+
+export const MiniBarDate = styled.Text`
+  font-size: 9px;
+  color: ${({ theme }) => theme.colors.textMuted};
+  margin-top: 4px;
 `;
 
 export const ScaleHistoryCard = styled.View`
   background-color: ${({ theme }) => theme.colors.card};
   border-radius: 16px;
-  padding: 16px;
+  padding: 14px;
   border-width: 1px;
   border-color: ${({ theme }) => theme.colors.border};
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 `;
 
 export const HistoryTopRow = styled.View`
@@ -229,7 +152,7 @@ export const HistoryTopRow = styled.View`
 `;
 
 export const HistoryWeight = styled.Text`
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 900;
   color: ${({ theme }) => theme.colors.text};
 `;
@@ -248,47 +171,61 @@ export const DiffBadge = styled.View<{ $bg: string }>`
 `;
 
 export const DiffBadgeText = styled.Text<{ $color: string }>`
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
   color: ${({ $color }) => $color};
 `;
 
-export const HistoryMetricsRow = styled.View`
+export const HistoryMetricsGrid = styled.View`
   flex-direction: row;
-  gap: 16px;
-  margin-vertical: 4px;
-`;
-
-export const HistoryMetric = styled.Text`
-  font-size: 12px;
-  color: ${({ theme }) => theme.colors.textSecondary};
-`;
-
-export const HistoryFooter = styled.View`
-  flex-direction: row;
-  justify-content: space-between;
-  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 6px;
   border-top-width: 1px;
   border-top-color: ${({ theme }) => theme.colors.border};
-  padding-top: 8px;
-  margin-top: 6px;
+`;
+
+export const MetricPill = styled.View`
+  background-color: ${({ theme }) => theme.colors.background};
+  border-radius: 8px;
+  padding-horizontal: 9px;
+  padding-vertical: 5px;
+  border-width: 1px;
+  border-color: ${({ theme }) => theme.colors.border};
+`;
+
+export const MetricPillText = styled.Text`
+  font-size: 11px;
+  color: ${({ theme }) => theme.colors.textSecondary};
 `;
 
 export const HistoryNotesText = styled.Text`
   font-size: 11px;
   color: ${({ theme }) => theme.colors.textMuted};
   font-style: italic;
-  flex: 1;
+  margin-top: 8px;
 `;
 
-export const DeleteButton = styled.TouchableOpacity`
-  flex-direction: row;
-  align-items: center;
-  gap: 4px;
+export const SchemaBox = styled.View`
+  margin-top: 12px;
+  background-color: ${({ theme }) => theme.colors.background};
+  border-radius: 10px;
+  padding: 12px;
+  border-width: 1px;
+  border-color: ${({ theme }) => theme.colors.border};
+  width: 100%;
 `;
 
-export const DeleteButtonText = styled.Text`
-  font-size: 12px;
-  color: ${({ theme }) => theme.colors.danger};
-  font-weight: 600;
+export const SchemaTitle = styled.Text`
+  font-size: 11px;
+  font-weight: 800;
+  color: ${({ theme }) => theme.colors.scale};
+  text-transform: uppercase;
+  margin-bottom: 4px;
+`;
+
+export const SchemaCols = styled.Text`
+  font-size: 11px;
+  color: ${({ theme }) => theme.colors.textSecondary};
+  line-height: 17px;
 `;

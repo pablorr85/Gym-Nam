@@ -122,8 +122,8 @@ export function SettingsScreen() {
 
   const handleClearCache = () => {
     Alert.alert(
-      'Limpiar caché de Google Sheets',
-      'Se eliminará la copia local de las pestañas Deporte y Comida. Tus registros de la Báscula de Bioimpedancia NO se verán afectados.',
+      'Limpiar caché local',
+      'Se eliminará la copia offline de Deporte, Comida y Bascula. Podrás volver a descargarlos desde tu Google Sheet cuando quieras.',
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -157,7 +157,7 @@ export function SettingsScreen() {
           <HeaderTextWrap>
             <CardTitle>Google Sheets (Solo Lectura)</CardTitle>
             <CardSubtitle>
-              Sincroniza automáticamente las pestañas &quot;Deporte&quot; y &quot;Comida&quot;
+              Sincroniza las pestañas &quot;Deporte&quot;, &quot;Comida&quot; y &quot;Bascula&quot;
             </CardSubtitle>
           </HeaderTextWrap>
         </CardHeader>
@@ -196,18 +196,19 @@ export function SettingsScreen() {
 
         <SyncStatsGrid>
           <SyncStatItem>
-            <SyncStatLabel>Última sync</SyncStatLabel>
-            <SyncStatValue>{formattedSync}</SyncStatValue>
-          </SyncStatItem>
-          <SyncStatItem>
-            <SyncStatLabel>Filas Deporte</SyncStatLabel>
+            <SyncStatLabel>Deporte</SyncStatLabel>
             <SyncStatValue $color={Colors.gym}>{sportRows.length}</SyncStatValue>
           </SyncStatItem>
           <SyncStatItem>
-            <SyncStatLabel>Filas Comida</SyncStatLabel>
+            <SyncStatLabel>Comida</SyncStatLabel>
             <SyncStatValue $color={Colors.nutrition}>{foodRows.length}</SyncStatValue>
           </SyncStatItem>
+          <SyncStatItem>
+            <SyncStatLabel>Báscula</SyncStatLabel>
+            <SyncStatValue $color={Colors.scale}>{scaleLogs.length}</SyncStatValue>
+          </SyncStatItem>
         </SyncStatsGrid>
+        <HelperText>Última sincronización: {formattedSync}</HelperText>
       </Card>
 
       <Card>
@@ -227,8 +228,8 @@ export function SettingsScreen() {
             <BmrStatusValue>{activeBmr.bmr} kcal / día</BmrStatusValue>
             <BmrStatusNote>
               {activeBmr.source === 'bioimpedance'
-                ? `Fuente: Báscula de Bioimpedancia (${activeBmr.scaleDate})`
-                : 'Fuente: Valor configurado en Ajustes (sin registros de báscula)'}
+                ? `Fuente: Pestaña Bascula (${activeBmr.scaleDate})`
+                : 'Fuente: Valor configurado en Ajustes (sin pestaña Bascula)'}
             </BmrStatusNote>
           </BmrStatusWrap>
           <Ionicons name="scale-outline" size={24} color={Colors.scale} />
@@ -259,8 +260,8 @@ export function SettingsScreen() {
         </FormRow>
 
         <HelperText>
-          Si registras capturas en la pestaña Báscula, su BMR más reciente tendrá prioridad
-          automática sobre el BMR por defecto ({ENERGY_CONFIG.DEFAULT_BMR_KCAL} kcal).
+          Si tu Google Sheet incluye la pestaña &quot;Bascula&quot; con la columna BMR_kcal, su
+          valor más reciente tendrá prioridad automática sobre este valor ({ENERGY_CONFIG.DEFAULT_BMR_KCAL} kcal).
         </HelperText>
 
         <SecondaryButton onPress={handleSaveParams} activeOpacity={0.8}>
@@ -287,11 +288,21 @@ export function SettingsScreen() {
         </FormulaLine>
       </Card>
 
+      <Card>
+        <SectionMiniTitle>Esquema pestaña &quot;Bascula&quot; (Opcional)</SectionMiniTitle>
+        <FormulaLine>
+          • <Bold>Columnas:</Bold> Fecha, Peso_kg, BMR_kcal, Grasa_pct, Musculo_Esqueletico_kg,
+          Grasa_Visceral, Agua_pct, Notas
+        </FormulaLine>
+        <FormulaLine>
+          • <Bold>Consejo:</Bold> Pésate siempre en ayunas al levantarte para reducir la variación
+          de hidratación en básculas BIA.
+        </FormulaLine>
+      </Card>
+
       <DangerButton onPress={handleClearCache} activeOpacity={0.7}>
         <Ionicons name="trash-outline" size={16} color={Colors.danger} />
-        <DangerButtonText>
-          Limpiar caché de Google Sheets ({scaleLogs.length} pesajes intactos)
-        </DangerButtonText>
+        <DangerButtonText>Limpiar caché local de Google Sheets</DangerButtonText>
       </DangerButton>
     </ScreenScroll>
   );
