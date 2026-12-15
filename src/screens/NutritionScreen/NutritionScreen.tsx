@@ -6,9 +6,9 @@ import { TimeFilter } from '@/types';
 import { useAnalyticsData } from '@/hooks/useAnalyticsData';
 import {
   computeTrainingVsRestComparison,
+  formatPeriodCaption,
   getTodayDateString,
   isDateInFilter,
-  TIME_FILTER_LABELS,
 } from '@/services/analyticsService';
 import { MacroBar, PeriodFilter, StatCard, SyncStatusBanner } from '@/components';
 import {
@@ -135,7 +135,7 @@ export function NutritionScreen() {
               ? selectedDate === today
                 ? `Hoy · TDEE ${singleDayRecord?.totalBurned ?? 0} kcal`
                 : `${selectedDate} · TDEE ${singleDayRecord?.totalBurned ?? 0} kcal`
-              : `${TIME_FILTER_LABELS[filter]} · ${periodStats.daysWithFood} días`
+              : `${formatPeriodCaption(filter, selectedDate, today)} · ${periodStats.daysWithFood} días`
           }
           icon="restaurant"
           color={Colors.nutrition}
@@ -173,7 +173,7 @@ export function NutritionScreen() {
         title={
           isDayMode
             ? `Macros (${selectedDate === today ? 'Hoy' : selectedDate})`
-            : `Reparto de Macros (${TIME_FILTER_LABELS[filter]})`
+            : `Macros (${formatPeriodCaption(filter, selectedDate, today)})`
         }
         protein={isDayMode ? singleDayRecord?.foodProtein ?? 0 : periodStats.avgProtein}
         carbs={isDayMode ? singleDayRecord?.foodCarbs ?? 0 : periodStats.avgCarbs}

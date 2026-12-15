@@ -3,7 +3,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '@/constants/theme';
 import { TimeFilter } from '@/types';
 import {
+  formatPeriodCaption,
+  getFilterDateRange,
+  getIsoWeekNumber,
   getTodayDateString,
+  isCurrentPeriod,
+  shiftAnchorByPeriod,
   shiftDateYMD,
   TIME_FILTER_LABELS,
 } from '@/services/analyticsService';
@@ -43,6 +48,63 @@ const formatSpanishDayLabel = (dateStr: string): string => {
   return formatted.charAt(0).toUpperCase() + formatted.slice(1);
 };
 
+const getNavigatorMeta = (
+  filter: TimeFilter,
+  activeDate: string,
+  today: string,
+  isCurrent: boolean
+): { badge: string; label: string; jumpLabel: string } => {
+  if (filter === 'day') {
+    const yesterday = shiftDateYMD(today, -1);
+    const badge = activeDate === today ? 'HOY' : activeDate === yesterday ? 'AYER' : activeDate;
+    return {
+      badge,
+      label: formatSpanishDayLabel(activeDate),
+      jumpLabel: 'Ir a hoy',
+    };
+  }
+
+  if (filter === 'week') {
+    const prevWeekRange = getFilterDateRange('week', shiftDateYMD(today, -7));
+    const activeRange = getFilterDateRange('week', activeDate);
+    const isLastWeek =
+      prevWeekRange && activeRange && prevWeekRange.start === activeRange.start;
+    const isoWeek = getIsoWeekNumber(activeDate);
+    const badge = isCurrent
+      ? `ESTA SEMANA · S${isoWeek}`
+      : isLastWeek
+      ? `SEMANA PASADA · S${isoWeek}`
+      : `SEMANA ISO ${isoWeek}`;
+    return {
+      badge,
+      label: formatPeriodCaption('week', activeDate, today),
+      jumpLabel: 'Ir a actual',
+    };
+  }
+
+  if (filter === 'month30') {
+    return {
+      badge: isCurrent ? 'ÚLTIMOS 30 DÍAS' : 'BLOQUE 30 DÍAS',
+      label: formatPeriodCaption('month30', activeDate, today),
+      jumpLabel: 'Ir a actual',
+    };
+  }
+
+  // 'year'
+  const currentYear = Number(today.slice(0, 4));
+  const activeYear = Number(activeDate.slice(0, 4));
+  const badge = isCurrent
+    ? 'ESTE AÑO'
+    : activeYear === currentYear - 1
+    ? 'AÑO ANTERIOR'
+    : 'AÑO';
+  return {
+    badge,
+    label: String(activeYear),
+    jumpLabel: 'Ir a actual',
+  };
+};
+
 export const PeriodFilter: React.FC<PeriodFilterProps> = ({
   value,
   onChange,
@@ -51,29 +113,30 @@ export const PeriodFilter: React.FC<PeriodFilterProps> = ({
   accentColor = Colors.primary,
 }) => {
   const today = getTodayDateString();
-  const yesterday = shiftDateYMD(today, -1);
   const activeDate = selectedDate || today;
   const isToday = activeDate === today;
-  const isYesterday = activeDate === yesterday;
+  const isCurrent = isCurrentPeriod(value, activeDate, today);
 
   const handlePressFilter = (key: TimeFilter) => {
-    if (key === 'day' && value === 'day' && !isToday && onSelectDate) {
+    if (key === value && !isCurrent && onSelectDate) {
       onSelectDate(today);
       return;
     }
     onChange(key);
   };
 
-  const handlePrevDay = () => {
+  const handlePrevPeriod = () => {
     if (!onSelectDate) return;
-    onSelectDate(shiftDateYMD(activeDate, -1));
+    onSelectDate(shiftAnchorByPeriod(activeDate, value, -1, today));
   };
 
-  const handleNextDay = () => {
-    if (!onSelectDate || isToday) return;
-    const next = shiftDateYMD(activeDate, 1);
-    onSelectDate(next > today ? today : next);
+  const handleNextPeriod = () => {
+    if (!onSelectDate || isCurrent) return;
+    onSelectDate(shiftAnchorByPeriod(activeDate, value, 1, today));
   };
+
+  const showNavigator = value !== 'all' && Boolean(onSelectDate);
+  const navMeta = showNavigator ? getNavigatorMeta(value, activeDate, today, isCurrent) : null;
 
   return (
     <Wrapper>
@@ -98,13 +161,13 @@ export const PeriodFilter: React.FC<PeriodFilterProps> = ({
         })}
       </PillsBar>
 
-      {value === 'day' && onSelectDate ? (
+      {showNavigator && navMeta && onSelectDate ? (
         <DayNavBar testID="day-navigator">
           <NavButton
             testID="day-prev-btn"
-            onPress={handlePrevDay}
+            onPress={handlePrevPeriod}
             activeOpacity={0.7}
-            accessibilityLabel="Día anterior">
+            accessibilityLabel="Periodo anterior">
             <Ionicons name="chevron-back" size={18} color={Colors.text} />
           </NavButton>
 
@@ -113,29 +176,27 @@ export const PeriodFilter: React.FC<PeriodFilterProps> = ({
             onPress={() => onSelectDate(today)}
             activeOpacity={0.75}>
             <DayTopLine>
-              <DayBadge $accent={accentColor}>
-                {isToday ? 'HOY' : isYesterday ? 'AYER' : activeDate}
-              </DayBadge>
-              {!isToday ? (
+              <DayBadge $accent={accentColor}>{navMeta.badge}</DayBadge>
+              {!isCurrent ? (
                 <JumpTodayChip $accent={accentColor}>
-                  <JumpTodayText $accent={accentColor}>Ir a hoy</JumpTodayText>
+                  <JumpTodayText $accent={accentColor}>{navMeta.jumpLabel}</JumpTodayText>
                 </JumpTodayChip>
               ) : null}
             </DayTopLine>
-            <DayLabel>{formatSpanishDayLabel(activeDate)}</DayLabel>
+            <DayLabel>{navMeta.label}</DayLabel>
           </DayCenter>
 
           <NavButton
             testID="day-next-btn"
-            $disabled={isToday}
-            onPress={handleNextDay}
-            disabled={isToday}
+            $disabled={isCurrent}
+            onPress={handleNextPeriod}
+            disabled={isCurrent}
             activeOpacity={0.7}
-            accessibilityLabel="Día siguiente">
+            accessibilityLabel="Periodo siguiente">
             <Ionicons
               name="chevron-forward"
               size={18}
-              color={isToday ? Colors.textDisabled : Colors.text}
+              color={isCurrent ? Colors.textDisabled : Colors.text}
             />
           </NavButton>
         </DayNavBar>

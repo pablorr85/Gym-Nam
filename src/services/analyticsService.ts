@@ -33,44 +33,129 @@ export const shiftDateYMD = (dateStr: string, deltaDays: number): string => {
 };
 
 /**
+ * Shifts a YYYY-MM-DD date string by deltaYears safely.
+ */
+export const shiftYearYMD = (dateStr: string, deltaYears: number): string => {
+  const d = new Date(`${dateStr}T12:00:00`);
+  if (Number.isNaN(d.getTime())) return getTodayDateString();
+  d.setFullYear(d.getFullYear() + deltaYears);
+  return formatDateYMD(d);
+};
+
+/**
+ * Shifts an anchor date by one period unit (direction: -1 previous, +1 next),
+ * clamped so it never moves beyond `today`.
+ */
+export const shiftAnchorByPeriod = (
+  anchorDate: string,
+  filter: TimeFilter,
+  direction: -1 | 1,
+  today: string = getTodayDateString()
+): string => {
+  let next = anchorDate;
+  if (filter === 'day') {
+    next = shiftDateYMD(anchorDate, direction);
+  } else if (filter === 'week') {
+    next = shiftDateYMD(anchorDate, direction * 7);
+  } else if (filter === 'month30') {
+    next = shiftDateYMD(anchorDate, direction * 30);
+  } else if (filter === 'year') {
+    next = shiftYearYMD(anchorDate, direction);
+  }
+
+  return next > today ? today : next;
+};
+
+export interface DateRange {
+  start: string;
+  end: string;
+}
+
+/**
+ * Computes the inclusive [start, end] date range for a TimeFilter anchored at `anchorDate`.
+ * Returns null for 'all'.
+ * - 'day': [anchorDate, anchorDate]
+ * - 'week': [ISO Monday, ISO Sunday] containing anchorDate
+ * - 'month30': [anchorDate - 29d, anchorDate] (30 days inclusive)
+ * - 'year': [YYYY-01-01, YYYY-12-31] of anchorDate's year
+ */
+export const getFilterDateRange = (
+  filter: TimeFilter,
+  anchorDate: string = getTodayDateString()
+): DateRange | null => {
+  if (filter === 'all') return null;
+
+  if (filter === 'day') {
+    return { start: anchorDate, end: anchorDate };
+  }
+
+  const ref = new Date(`${anchorDate}T12:00:00`);
+  if (Number.isNaN(ref.getTime())) {
+    const fallback = getTodayDateString();
+    return { start: fallback, end: fallback };
+  }
+
+  if (filter === 'week') {
+    const dayOfWeek = ref.getDay(); // 0 = Sun, 1 = Mon, ...
+    const diffToMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+    const monday = new Date(ref);
+    monday.setDate(monday.getDate() - diffToMonday);
+    const sunday = new Date(monday);
+    sunday.setDate(monday.getDate() + 6);
+    return { start: formatDateYMD(monday), end: formatDateYMD(sunday) };
+  }
+
+  if (filter === 'month30') {
+    const start = shiftDateYMD(anchorDate, -29);
+    return { start, end: anchorDate };
+  }
+
+  // 'year'
+  const y = ref.getFullYear();
+  return { start: `${y}-01-01`, end: `${y}-12-31` };
+};
+
+/**
+ * Returns true if `anchorDate` falls within the current period (e.g. today, current ISO week,
+ * current 30-day window ending today, or current calendar year).
+ */
+export const isCurrentPeriod = (
+  filter: TimeFilter,
+  anchorDate: string,
+  today: string = getTodayDateString()
+): boolean => {
+  if (filter === 'all') return true;
+  if (filter === 'day' || filter === 'month30') {
+    return anchorDate >= today;
+  }
+  const currentRange = getFilterDateRange(filter, today);
+  const anchorRange = getFilterDateRange(filter, anchorDate);
+  if (!currentRange || !anchorRange) return true;
+  return anchorRange.start >= currentRange.start;
+};
+
+/**
+ * Computes the ISO 8601 week number (1-53) for a YYYY-MM-DD date string.
+ */
+export const getIsoWeekNumber = (dateStr: string): number => {
+  const d = new Date(`${dateStr}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return 0;
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+};
+
+/**
  * Returns the inclusive start date (YYYY-MM-DD) for a TimeFilter, or null for 'all'.
- * - 'day': exact selectedDate (or today)
- * - 'week': Monday of the current ISO week
- * - 'month30': Last 30 days (today - 29 days)
- * - 'year': Jan 1 of the current year
- * - 'all': null (no lower bound)
  */
 export const getFilterStartDate = (
   filter: TimeFilter,
   referenceDate: Date = new Date(),
   selectedDate?: string
 ): string | null => {
-  if (filter === 'all') return null;
-
-  if (filter === 'day') {
-    return selectedDate || formatDateYMD(referenceDate);
-  }
-
-  const ref = new Date(
-    referenceDate.getFullYear(),
-    referenceDate.getMonth(),
-    referenceDate.getDate()
-  );
-
-  if (filter === 'week') {
-    const dayOfWeek = ref.getDay(); // 0 = Sun, 1 = Mon, ...
-    const diffToMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
-    ref.setDate(ref.getDate() - diffToMonday);
-    return formatDateYMD(ref);
-  }
-
-  if (filter === 'month30') {
-    ref.setDate(ref.getDate() - 29);
-    return formatDateYMD(ref);
-  }
-
-  // 'year'
-  return `${ref.getFullYear()}-01-01`;
+  const anchor = selectedDate || formatDateYMD(referenceDate);
+  return getFilterDateRange(filter, anchor)?.start ?? null;
 };
 
 export const isDateInFilter = (
@@ -79,13 +164,10 @@ export const isDateInFilter = (
   referenceDate: Date = new Date(),
   selectedDate?: string
 ): boolean => {
-  if (filter === 'day') {
-    const target = selectedDate || formatDateYMD(referenceDate);
-    return dateStr === target;
-  }
-  const start = getFilterStartDate(filter, referenceDate, selectedDate);
-  if (!start) return true;
-  return dateStr >= start;
+  const anchor = selectedDate || formatDateYMD(referenceDate);
+  const range = getFilterDateRange(filter, anchor);
+  if (!range) return true;
+  return dateStr >= range.start && dateStr <= range.end;
 };
 
 export const TIME_FILTER_LABELS: Record<TimeFilter, string> = {
@@ -94,6 +176,41 @@ export const TIME_FILTER_LABELS: Record<TimeFilter, string> = {
   month30: '30 días',
   year: 'Año',
   all: 'Todo',
+};
+
+/**
+ * Formats a concise Spanish caption describing the active period (used in headers/cards).
+ */
+export const formatPeriodCaption = (
+  filter: TimeFilter,
+  anchorDate: string = getTodayDateString(),
+  today: string = getTodayDateString()
+): string => {
+  if (filter === 'all') return 'Todo';
+  const range = getFilterDateRange(filter, anchorDate);
+  if (!range) return 'Todo';
+
+  const fmtShort = (dStr: string, includeYear = false) => {
+    const d = new Date(`${dStr}T12:00:00`);
+    if (Number.isNaN(d.getTime())) return dStr;
+    return new Intl.DateTimeFormat('es-ES', {
+      day: 'numeric',
+      month: 'short',
+      ...(includeYear ? { year: 'numeric' } : {}),
+    }).format(d);
+  };
+
+  if (filter === 'day') {
+    return anchorDate === today ? 'Hoy' : anchorDate;
+  }
+
+  if (filter === 'year') {
+    return range.start.slice(0, 4);
+  }
+
+  const currentYear = today.slice(0, 4);
+  const showYear = range.end.slice(0, 4) !== currentYear;
+  return `${fmtShort(range.start)} – ${fmtShort(range.end, showYear)}`;
 };
 
 /**
@@ -196,7 +313,8 @@ export const buildCombinedBodySeries = (
   scaleLogs: ScaleLog[],
   sportByDate: Record<string, DailySportSummary>,
   filter: TimeFilter,
-  referenceDate: Date = new Date()
+  referenceDate: Date = new Date(),
+  selectedDate?: string
 ): CombinedBodyPoint[] => {
   const byDate = new Map<string, CombinedBodyPoint>();
 
@@ -205,7 +323,7 @@ export const buildCombinedBodySeries = (
     if (
       day.sheetBodyWeightKg !== null &&
       day.sheetBodyWeightKg > 0 &&
-      isDateInFilter(day.date, filter, referenceDate)
+      isDateInFilter(day.date, filter, referenceDate, selectedDate)
     ) {
       byDate.set(day.date, {
         date: day.date,
@@ -218,7 +336,7 @@ export const buildCombinedBodySeries = (
   // Overlay Bioimpedance Scale logs (takes priority & adds body composition metrics)
   const sortedScale = [...scaleLogs].sort((a, b) => a.createdAt - b.createdAt);
   for (const log of sortedScale) {
-    if (log.weight > 0 && isDateInFilter(log.date, filter, referenceDate)) {
+    if (log.weight > 0 && isDateInFilter(log.date, filter, referenceDate, selectedDate)) {
       byDate.set(log.date, {
         date: log.date,
         weightKg: Number(log.weight.toFixed(1)),

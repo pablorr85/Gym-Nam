@@ -7,8 +7,8 @@ import { useAnalyticsData } from '@/hooks/useAnalyticsData';
 import {
   buildCombinedBodySeries,
   computeAlcoholStats,
+  formatPeriodCaption,
   getTodayDateString,
-  TIME_FILTER_LABELS,
 } from '@/services/analyticsService';
 import {
   CalorieBalanceCard,
@@ -114,8 +114,15 @@ export function DashboardScreen() {
 
   // In single-day mode show the full weight history (last 10 points) so historical scale logs stay visible
   const bodySeries = useMemo(
-    () => buildCombinedBodySeries(scaleLogs, sportByDate, isDayMode ? 'all' : filter),
-    [scaleLogs, sportByDate, isDayMode, filter]
+    () =>
+      buildCombinedBodySeries(
+        scaleLogs,
+        sportByDate,
+        isDayMode ? 'all' : filter,
+        undefined,
+        selectedDate
+      ),
+    [scaleLogs, sportByDate, isDayMode, filter, selectedDate]
   );
 
   const alcoholStats = useMemo(
@@ -177,13 +184,7 @@ export function DashboardScreen() {
 
       <CalorieBalanceCard
         stats={periodStats}
-        periodLabel={
-          isDayMode
-            ? selectedDate === today
-              ? 'Hoy'
-              : selectedDate
-            : TIME_FILTER_LABELS[filter]
-        }
+        periodLabel={formatPeriodCaption(filter, selectedDate, today)}
         dailyRecord={singleDayRecord}
       />
 

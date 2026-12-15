@@ -58,4 +58,61 @@ describe('<PeriodFilter />', () => {
     await fireEvent.press(screen.getByTestId('day-jump-today'));
     expect(onSelectDate).toHaveBeenCalledWith(today);
   });
+
+  it('supports navigating previous weeks, 30-day blocks, and years (and hides bar in all mode)', async () => {
+    const onChange = jest.fn();
+    const onSelectDate = jest.fn();
+
+    const { rerender } = await renderWithTheme(
+      <PeriodFilter
+        value="week"
+        onChange={onChange}
+        selectedDate={today}
+        onSelectDate={onSelectDate}
+      />
+    );
+
+    expect(screen.getByTestId('day-navigator')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('day-prev-btn'));
+    expect(onSelectDate).toHaveBeenCalledWith(shiftDateYMD(today, -7));
+
+    await rerender(
+      <ThemeProvider theme={theme}>
+        <PeriodFilter
+          value="month30"
+          onChange={onChange}
+          selectedDate={today}
+          onSelectDate={onSelectDate}
+        />
+      </ThemeProvider>
+    );
+    await fireEvent.press(screen.getByTestId('day-prev-btn'));
+    expect(onSelectDate).toHaveBeenCalledWith(shiftDateYMD(today, -30));
+
+    await rerender(
+      <ThemeProvider theme={theme}>
+        <PeriodFilter
+          value="year"
+          onChange={onChange}
+          selectedDate={today}
+          onSelectDate={onSelectDate}
+        />
+      </ThemeProvider>
+    );
+    const prevYearExpected = `${Number(today.slice(0, 4)) - 1}${today.slice(4)}`;
+    await fireEvent.press(screen.getByTestId('day-prev-btn'));
+    expect(onSelectDate).toHaveBeenCalledWith(prevYearExpected);
+
+    await rerender(
+      <ThemeProvider theme={theme}>
+        <PeriodFilter
+          value="all"
+          onChange={onChange}
+          selectedDate={today}
+          onSelectDate={onSelectDate}
+        />
+      </ThemeProvider>
+    );
+    expect(screen.queryByTestId('day-navigator')).toBeNull();
+  });
 });

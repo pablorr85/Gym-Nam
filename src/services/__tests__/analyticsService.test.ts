@@ -8,7 +8,10 @@ import {
   computeTrainingVsRestComparison,
   computeVolumeByMuscleGroup,
   estimate1RM,
+  getFilterDateRange,
+  isCurrentPeriod,
   isDateInFilter,
+  shiftAnchorByPeriod,
   shiftDateYMD,
 } from '@/services/analyticsService';
 import { DailyEnergyRecord, DailySportSummary, ScaleLog, SportRow } from '@/types';
@@ -27,6 +30,20 @@ describe('analyticsService', () => {
     expect(isDateInFilter('2026-11-11', 'month30', refDate)).toBe(true);
     expect(isDateInFilter('2026-01-01', 'year', refDate)).toBe(true);
     expect(isDateInFilter('2024-05-01', 'all', refDate)).toBe(true);
+
+    // Bounded ranges for navigated past periods (week, 30d, year)
+    expect(getFilterDateRange('week', '2026-12-03')).toEqual({
+      start: '2026-11-30',
+      end: '2026-12-06',
+    });
+    expect(isDateInFilter('2026-12-08', 'week', refDate, '2026-12-03')).toBe(false);
+    expect(isDateInFilter('2026-12-02', 'week', refDate, '2026-12-03')).toBe(true);
+
+    expect(shiftAnchorByPeriod('2026-12-10', 'week', -1, '2026-12-10')).toBe('2026-12-03');
+    expect(shiftAnchorByPeriod('2026-12-10', 'month30', -1, '2026-12-10')).toBe('2026-11-10');
+    expect(shiftAnchorByPeriod('2026-12-10', 'year', -1, '2026-12-10')).toBe('2025-12-10');
+    expect(isCurrentPeriod('year', '2025-12-10', '2026-12-10')).toBe(false);
+    expect(isCurrentPeriod('year', '2026-01-01', '2026-12-10')).toBe(true);
   });
 
   it('estimates 1RM using Epley formula', () => {
