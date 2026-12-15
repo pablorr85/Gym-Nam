@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "gym-nam",
+    "name": "Gym y Ñam",
     "slug": "gym-nam",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,9 +8,11 @@
     "scheme": "gymnam",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "com.gymnam.app"
     },
     "android": {
+      "package": "com.gymnam.app",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -37,6 +39,16 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "35653ffb-43bb-443d-91ca-93354da28e6c"
+      }
     }
   }
 }
