@@ -1,0 +1,298 @@
+import React, { useState } from 'react';
+import { ActivityIndicator, Alert } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Colors } from '@/constants/theme';
+import { useAppStore } from '@/store/useAppStore';
+import { ENERGY_CONFIG, getActiveBmrInfo } from '@/services/energyCalculator';
+import { extractSpreadsheetId } from '@/services/sheetsService';
+import {
+  Bold,
+  Card,
+  CardHeader,
+  CardSubtitle,
+  CardTitle,
+  HeaderTextWrap,
+  IconBox,
+  ScreenScroll,
+  SectionMiniTitle,
+} from '@/theme/primitives';
+import {
+  BmrStatusBox,
+  BmrStatusLabel,
+  BmrStatusNote,
+  BmrStatusValue,
+  BmrStatusWrap,
+  DangerButton,
+  DangerButtonText,
+  ErrorBox,
+  ErrorText,
+  FieldLabel,
+  FormRow,
+  FormulaLine,
+  HalfCol,
+  HelperText,
+  PrimaryButton,
+  PrimaryButtonText,
+  SecondaryButton,
+  SecondaryButtonText,
+  StyledInput,
+  SyncStatItem,
+  SyncStatLabel,
+  SyncStatsGrid,
+  SyncStatValue,
+} from './SettingsScreen.styles';
+
+export function SettingsScreen() {
+  const spreadsheetId = useAppStore((s) => s.spreadsheetId);
+  const settingsBMR = useAppStore((s) => s.settingsBMR);
+  const targetSteps = useAppStore((s) => s.targetSteps);
+  const scaleLogs = useAppStore((s) => s.scaleLogs);
+  const sportRows = useAppStore((s) => s.sportRows);
+  const foodRows = useAppStore((s) => s.foodRows);
+  const lastSyncedAt = useAppStore((s) => s.lastSyncedAt);
+  const isSyncing = useAppStore((s) => s.isSyncing);
+  const syncError = useAppStore((s) => s.syncError);
+
+  const setSpreadsheetId = useAppStore((s) => s.setSpreadsheetId);
+  const setSettingsBMR = useAppStore((s) => s.setSettingsBMR);
+  const setTargetSteps = useAppStore((s) => s.setTargetSteps);
+  const syncFromSheets = useAppStore((s) => s.syncFromSheets);
+  const clearSheetCache = useAppStore((s) => s.clearSheetCache);
+
+  const [sheetDraft, setSheetDraft] = useState<string | null>(null);
+  const [bmrDraft, setBmrDraft] = useState<string | null>(null);
+  const [stepsDraft, setStepsDraft] = useState<string | null>(null);
+
+  const sheetInput = sheetDraft ?? spreadsheetId;
+  const bmrInput = bmrDraft ?? String(settingsBMR || ENERGY_CONFIG.DEFAULT_BMR_KCAL);
+  const stepsInput = stepsDraft ?? String(targetSteps || 10000);
+
+  const activeBmr = getActiveBmrInfo(scaleLogs, settingsBMR);
+
+  const handleSaveAndSync = async () => {
+    const cleanId = extractSpreadsheetId(sheetInput);
+    if (!cleanId) {
+      Alert.alert(
+        'ID requerido',
+        'Pega el SPREADSHEET_ID o la URL completa de tu documento de Google Sheets.'
+      );
+      return;
+    }
+
+    await setSpreadsheetId(cleanId);
+    setSheetDraft(null);
+
+    const res = await syncFromSheets(cleanId);
+    if (res.ok) {
+      Alert.alert(
+        'Sincronización completada',
+        'Datos actualizados correctamente desde Google Sheets.'
+      );
+    } else {
+      Alert.alert(
+        'No se pudo sincronizar',
+        res.error || 'Verifica tu conexión y permisos del Sheet.'
+      );
+    }
+  };
+
+  const handleSaveParams = () => {
+    const parsedBmr = parseInt(bmrInput.replace(/[^0-9]/g, ''), 10);
+    const parsedSteps = parseInt(stepsInput.replace(/[^0-9]/g, ''), 10);
+
+    if (!parsedBmr || parsedBmr < 800 || parsedBmr > 5000) {
+      Alert.alert(
+        'BMR inválido',
+        'Introduce un valor de metabolismo basal entre 800 y 5000 kcal.'
+      );
+      return;
+    }
+
+    if (!parsedSteps || parsedSteps < 1000 || parsedSteps > 50000) {
+      Alert.alert('Objetivo inválido', 'Introduce un objetivo de pasos entre 1.000 y 50.000.');
+      return;
+    }
+
+    setSettingsBMR(parsedBmr);
+    setTargetSteps(parsedSteps);
+    setBmrDraft(null);
+    setStepsDraft(null);
+    Alert.alert('Ajustes guardados', 'Tus parámetros energéticos se han actualizado.');
+  };
+
+  const handleClearCache = () => {
+    Alert.alert(
+      'Limpiar caché de Google Sheets',
+      'Se eliminará la copia local de las pestañas Deporte y Comida. Tus registros de la Báscula de Bioimpedancia NO se verán afectados.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Limpiar caché',
+          style: 'destructive',
+          onPress: async () => {
+            await clearSheetCache();
+          },
+        },
+      ]
+    );
+  };
+
+  const formattedSync = lastSyncedAt
+    ? new Date(lastSyncedAt).toLocaleString('es-ES', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    : 'Nunca';
+
+  return (
+    <ScreenScroll>
+      <Card>
+        <CardHeader>
+          <IconBox $bg={Colors.primaryBg}>
+            <Ionicons name="cloud-download-outline" size={20} color={Colors.primary} />
+          </IconBox>
+          <HeaderTextWrap>
+            <CardTitle>Google Sheets (Solo Lectura)</CardTitle>
+            <CardSubtitle>
+              Sincroniza automáticamente las pestañas &quot;Deporte&quot; y &quot;Comida&quot;
+            </CardSubtitle>
+          </HeaderTextWrap>
+        </CardHeader>
+
+        <FieldLabel>SPREADSHEET_ID o URL de Google Sheets</FieldLabel>
+        <StyledInput
+          value={sheetInput}
+          onChangeText={setSheetDraft}
+          placeholder="Ej: 1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms"
+          placeholderTextColor={Colors.textMuted}
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
+        <HelperText>
+          Puedes pegar la URL completa del navegador y extraeremos el ID automáticamente. El archivo
+          debe tener permiso de lectura con enlace.
+        </HelperText>
+
+        <PrimaryButton onPress={handleSaveAndSync} disabled={isSyncing} activeOpacity={0.8}>
+          {isSyncing ? (
+            <ActivityIndicator size="small" color="#000000" />
+          ) : (
+            <>
+              <Ionicons name="sync" size={18} color="#000000" />
+              <PrimaryButtonText>Guardar ID y Sincronizar Ahora</PrimaryButtonText>
+            </>
+          )}
+        </PrimaryButton>
+
+        {syncError ? (
+          <ErrorBox>
+            <Ionicons name="alert-circle-outline" size={16} color={Colors.surplus} />
+            <ErrorText>{syncError}</ErrorText>
+          </ErrorBox>
+        ) : null}
+
+        <SyncStatsGrid>
+          <SyncStatItem>
+            <SyncStatLabel>Última sync</SyncStatLabel>
+            <SyncStatValue>{formattedSync}</SyncStatValue>
+          </SyncStatItem>
+          <SyncStatItem>
+            <SyncStatLabel>Filas Deporte</SyncStatLabel>
+            <SyncStatValue $color={Colors.gym}>{sportRows.length}</SyncStatValue>
+          </SyncStatItem>
+          <SyncStatItem>
+            <SyncStatLabel>Filas Comida</SyncStatLabel>
+            <SyncStatValue $color={Colors.nutrition}>{foodRows.length}</SyncStatValue>
+          </SyncStatItem>
+        </SyncStatsGrid>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <IconBox $bg={Colors.scaleBg}>
+            <Ionicons name="flame-outline" size={20} color={Colors.scale} />
+          </IconBox>
+          <HeaderTextWrap>
+            <CardTitle>Parámetros Energéticos</CardTitle>
+            <CardSubtitle>Base para cálculos de TDEE y cumplimiento</CardSubtitle>
+          </HeaderTextWrap>
+        </CardHeader>
+
+        <BmrStatusBox>
+          <BmrStatusWrap>
+            <BmrStatusLabel>BMR ACTIVO EN CÁLCULOS</BmrStatusLabel>
+            <BmrStatusValue>{activeBmr.bmr} kcal / día</BmrStatusValue>
+            <BmrStatusNote>
+              {activeBmr.source === 'bioimpedance'
+                ? `Fuente: Báscula de Bioimpedancia (${activeBmr.scaleDate})`
+                : 'Fuente: Valor configurado en Ajustes (sin registros de báscula)'}
+            </BmrStatusNote>
+          </BmrStatusWrap>
+          <Ionicons name="scale-outline" size={24} color={Colors.scale} />
+        </BmrStatusBox>
+
+        <FormRow>
+          <HalfCol>
+            <FieldLabel>BMR por defecto (kcal)</FieldLabel>
+            <StyledInput
+              value={bmrInput}
+              onChangeText={setBmrDraft}
+              keyboardType="numeric"
+              placeholder={String(ENERGY_CONFIG.DEFAULT_BMR_KCAL)}
+              placeholderTextColor={Colors.textMuted}
+            />
+          </HalfCol>
+
+          <HalfCol>
+            <FieldLabel>Objetivo pasos / día</FieldLabel>
+            <StyledInput
+              value={stepsInput}
+              onChangeText={setStepsDraft}
+              keyboardType="numeric"
+              placeholder="10000"
+              placeholderTextColor={Colors.textMuted}
+            />
+          </HalfCol>
+        </FormRow>
+
+        <HelperText>
+          Si registras capturas en la pestaña Báscula, su BMR más reciente tendrá prioridad
+          automática sobre el BMR por defecto ({ENERGY_CONFIG.DEFAULT_BMR_KCAL} kcal).
+        </HelperText>
+
+        <SecondaryButton onPress={handleSaveParams} activeOpacity={0.8}>
+          <Ionicons name="checkmark-circle-outline" size={18} color={Colors.primary} />
+          <SecondaryButtonText>Guardar Parámetros</SecondaryButtonText>
+        </SecondaryButton>
+      </Card>
+
+      <Card>
+        <SectionMiniTitle>Modelo de Estimación TDEE</SectionMiniTitle>
+        <FormulaLine>
+          • <Bold>Basal (BMR):</Bold> Bioimpedancia o {settingsBMR} kcal
+        </FormulaLine>
+        <FormulaLine>
+          • <Bold>NEAT Pasos:</Bold> pasos × (peso_kg × {ENERGY_CONFIG.STEPS_KCAL_PER_KG_FACTOR})
+        </FormulaLine>
+        <FormulaLine>
+          • <Bold>Fuerza:</Bold> Gym {ENERGY_CONFIG.GYM_BASE_KCAL} kcal / Casa{' '}
+          {ENERGY_CONFIG.HOME_BASE_KCAL} kcal + tonelaje × {ENERGY_CONFIG.VOLUME_KCAL_FACTOR} (máx +
+          {ENERGY_CONFIG.MAX_VOLUME_BONUS_KCAL} kcal)
+        </FormulaLine>
+        <FormulaLine>
+          • <Bold>Balance Neto:</Bold> Ingeridas − Gasto Total (negativo = déficit)
+        </FormulaLine>
+      </Card>
+
+      <DangerButton onPress={handleClearCache} activeOpacity={0.7}>
+        <Ionicons name="trash-outline" size={16} color={Colors.danger} />
+        <DangerButtonText>
+          Limpiar caché de Google Sheets ({scaleLogs.length} pesajes intactos)
+        </DangerButtonText>
+      </DangerButton>
+    </ScreenScroll>
+  );
+}

@@ -1,65 +1,37 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
- */
-
-import '@/global.css';
-
-import { Platform } from 'react-native';
-
 export const Colors = {
-  light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
-  },
-  dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
-  },
-} as const;
+  background: '#0D0F12',
+  card: '#161A22',
+  cardHover: '#1E232E',
+  border: '#232936',
+  borderLight: '#323B4E',
 
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+  // Semantic Fitness Colors
+  primary: '#10B981',       // Emerald (Deficit / Health / OK)
+  primaryLight: '#34D399',
+  primaryDark: '#059669',
+  primaryBg: 'rgba(16, 185, 129, 0.12)',
 
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: 'var(--font-display)',
-    serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
-    mono: 'var(--font-mono)',
-  },
-});
+  gym: '#F97316',           // Bright Orange (Workouts / Calories Burned)
+  gymBg: 'rgba(249, 115, 22, 0.12)',
 
-export const Spacing = {
-  half: 2,
-  one: 4,
-  two: 8,
-  three: 16,
-  four: 24,
-  five: 32,
-  six: 64,
-} as const;
+  nutrition: '#3B82F6',     // Electric Blue (Food / Macros)
+  nutritionBg: 'rgba(59, 130, 246, 0.12)',
 
-export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
-export const MaxContentWidth = 800;
+  scale: '#A855F7',         // Purple (Scale / Weight / BMR)
+  scaleBg: 'rgba(168, 85, 247, 0.12)',
+
+  steps: '#06B6D4',         // Cyan (Daily Steps)
+  stepsBg: 'rgba(6, 182, 212, 0.12)',
+
+  surplus: '#F59E0B',       // Amber warning for surplus
+  surplusBg: 'rgba(245, 158, 11, 0.12)',
+
+  danger: '#EF4444',        // Red (Alcohol / Deletion)
+  dangerBg: 'rgba(239, 68, 68, 0.12)',
+
+  // Text
+  text: '#FFFFFF',
+  textSecondary: '#94A3B8',
+  textMuted: '#64748B',
+  textDisabled: '#475569',
+};
