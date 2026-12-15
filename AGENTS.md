@@ -15,19 +15,31 @@ Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
 ```bash
 npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
 npx expo start              # start the dev server
-npx expo lint               # lint
-npx tsc --noEmit            # typecheck
+npm run lint                # eslint (eslint-config-expo)
+npm run typecheck           # tsc --noEmit
+npm test                    # jest-expo + @testing-library/react-native
+npm run check               # full quality gate (typecheck + lint + test)
 npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 ```
 
-Run lint and typecheck before declaring any task done.
+Run `npm run check` (`typecheck`, `lint`, and `test`) before declaring any task done.
 
 ## Navigation & Routing
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
+- Use **Expo Router** for all navigation. Routes live in `src/app/` — keep route files thin (1-line re-exports from `src/screens/`), while `_layout.tsx` defines navigators, `ThemeProvider`, and `ErrorBoundary`.
+- Keep all non-route code (screens, components, styles, hooks, services, tests) outside `src/app/`.
 - Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
 - Docs: https://docs.expo.dev/router/introduction.md
+
+## Project Architecture & Conventions
+
+- **Styling:** Co-locate styles in `*.styles.ts` files using `styled-components/native` with the typed theme (`src/theme/theme.ts` + `src/theme/styled.d.ts`). Always prefix custom style props with `$` (transient props) so they never leak to native views.
+- **Types:** Keep domain types split under `src/types/*.types.ts` and re-exported through `src/types/index.ts`.
+- **Environment variables:** Read public env vars exclusively through `src/config/env.ts` (`EXPO_PUBLIC_*`). Never commit `.env` — only update `.env.example`.
+- **Domain logic & State:** Keep pure calculations in `src/services/` and shared derived selectors in `src/hooks/`. Keep Zustand's `gymnam-storage` lightweight (never duplicate large Sheets caches into it; preserve `@gymnam/scale_logs_v1` backup for bioimpedance history).
+- **Testing:** Add unit tests under `__tests__/` for domain services/store and RNTL component tests wrapped with `renderWithTheme` (`src/test-utils/renderWithTheme.tsx`).
+- **Git:** Follow Conventional Commits (`feat`, `fix`, `refactor`, `test`, `chore`, `docs`).
 
 ## Building with EAS
 
