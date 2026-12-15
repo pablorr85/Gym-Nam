@@ -229,8 +229,7 @@ export const buildSingleDayEnergyRecord = (
   const foodFats = food?.fats ?? 0;
   const hadAlcohol = food?.hadAlcohol ?? false;
 
-  // Balance_Neto = Calorias_Ingeridas - Gasto_Total_Estimado
-  // Negativo = déficit, Positivo = superávit
+  // Net balance = ingested calories - estimated total expenditure (negative = deficit, positive = surplus)
   const netBalance = Math.round(foodCalories - totalBurned);
 
   return {

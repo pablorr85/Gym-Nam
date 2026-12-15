@@ -54,7 +54,7 @@ export const CalorieBalanceCard: React.FC<CalorieBalanceCardProps> = ({
   const netBalance = isSingleDay ? dailyRecord!.netBalance : stats.avgNetBalance;
   const hasFoodData = isSingleDay ? dailyRecord!.hasFoodLog : stats.daysWithFood > 0;
 
-  // Balance_Neto = Ingeridas - Gasto_Total (negativo = déficit, positivo = superávit)
+  // Net balance = ingested calories - total burned (negative = deficit, positive = surplus)
   const isDeficit = netBalance <= 0;
 
   const statusColor = !hasFoodData

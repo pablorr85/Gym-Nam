@@ -21,8 +21,8 @@ export interface DailyEnergyRecord {
   hasGym: boolean;
   hasHome: boolean;
   /**
-   * Calorias_Ingeridas - Gasto_Total_Estimado
-   * Negativo = déficit, Positivo = superávit
+   * Net caloric balance: ingested calories minus estimated total expenditure.
+   * Negative = caloric deficit, Positive = caloric surplus.
    */
   netBalance: number;
   isDeficit: boolean;
@@ -37,7 +37,7 @@ export interface PeriodEnergyStats {
   avgWorkoutCalories: number;
   avgTotalBurned: number;
   avgFoodCalories: number;
-  avgNetBalance: number; // Negativo = déficit, Positivo = superávit
+  avgNetBalance: number; // Negative = deficit, Positive = surplus
   accumulatedNetBalance: number;
   avgProtein: number;
   avgCarbs: number;

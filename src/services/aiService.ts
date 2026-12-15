@@ -1,13 +1,11 @@
 /**
- * AI Service for Food Recognition and Scale OCR.
- * 
- * Instructions:
- * Set your API keys in your environment variables (.env):
- * EXPO_PUBLIC_GEMINI_API_KEY="your-gemini-key"
- * or
- * EXPO_PUBLIC_OPENAI_API_KEY="your-openai-key"
- * 
- * Or paste your key directly into the constants below.
+ * AI Service for bioimpedance scale OCR (and legacy food photo analysis).
+ *
+ * Configure API keys in `.env` (gitignored, see `.env.example`):
+ * - EXPO_PUBLIC_GEMINI_API_KEY
+ * - EXPO_PUBLIC_OPENAI_API_KEY
+ *
+ * Values are loaded centrally through `@/config/env`.
  */
 
 import { env } from '@/config/env';
