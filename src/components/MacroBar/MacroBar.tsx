@@ -25,10 +25,11 @@ export interface MacroBarProps {
   title?: string;
 }
 
+// Organic editorial macro tones (sage, warm grain ochre, dusty clay rose)
 const MACRO_COLORS = {
-  protein: '#38BDF8',
-  carbs: '#FBBF24',
-  fats: '#F472B6',
+  protein: '#2A6B57',
+  carbs: '#C6882B',
+  fats: '#9A5563',
 } as const;
 
 export const MacroBar: React.FC<MacroBarProps> = ({

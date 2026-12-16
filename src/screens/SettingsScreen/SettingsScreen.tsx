@@ -178,10 +178,10 @@ export function SettingsScreen() {
 
         <PrimaryButton onPress={handleSaveAndSync} disabled={isSyncing} activeOpacity={0.8}>
           {isSyncing ? (
-            <ActivityIndicator size="small" color="#000000" />
+            <ActivityIndicator size="small" color={Colors.inkInverse} />
           ) : (
             <>
-              <Ionicons name="sync" size={18} color="#000000" />
+              <Ionicons name="sync" size={18} color={Colors.inkInverse} />
               <PrimaryButtonText>Guardar ID y Sincronizar Ahora</PrimaryButtonText>
             </>
           )}

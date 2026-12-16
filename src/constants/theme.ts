@@ -1,37 +1,43 @@
 export const Colors = {
-  background: '#0D0F12',
-  card: '#161A22',
-  cardHover: '#1E232E',
-  border: '#232936',
-  borderLight: '#323B4E',
+  // Warm Editorial Light Surfaces
+  background: '#F6F5F0',      // Warm stone paper canvas
+  surfaceInset: '#EFECE5',    // Recessed warm sand for tracks, controls & formula strips
+  card: '#FFFFFF',            // Crisp elevated card surface
+  cardHover: '#FAF9F6',
+  border: '#E8E4DC',          // Subtle warm hairline border
+  borderLight: '#D8D3C8',
 
-  // Semantic Fitness Colors
-  primary: '#10B981',       // Emerald (Deficit / Health / OK)
-  primaryLight: '#34D399',
-  primaryDark: '#059669',
-  primaryBg: 'rgba(16, 185, 129, 0.12)',
+  // Primary Ink & Controls
+  inkStrong: '#1C1917',       // Deep charcoal for active controls & primary buttons
+  inkInverse: '#FFFFFF',      // Crisp white text/icons on dark controls
 
-  gym: '#F97316',           // Bright Orange (Workouts / Calories Burned)
-  gymBg: 'rgba(249, 115, 22, 0.12)',
+  // Restrained, Earthy Semantic Accents (no neon saturation)
+  primary: '#2A6B57',         // Deep Botanical Sage (Deficit / Health / OK)
+  primaryLight: '#3D8B73',
+  primaryDark: '#1E5041',
+  primaryBg: '#EAF3F0',
 
-  nutrition: '#3B82F6',     // Electric Blue (Food / Macros)
-  nutritionBg: 'rgba(59, 130, 246, 0.12)',
+  gym: '#C4572D',             // Warm Terracotta (Strength / Workouts)
+  gymBg: '#FBF0EB',
 
-  scale: '#A855F7',         // Purple (Scale / Weight / BMR)
-  scaleBg: 'rgba(168, 85, 247, 0.12)',
+  nutrition: '#355C8C',       // Editorial Slate Indigo (Food / Nutrition)
+  nutritionBg: '#EDF2F8',
 
-  steps: '#06B6D4',         // Cyan (Daily Steps)
-  stepsBg: 'rgba(6, 182, 212, 0.12)',
+  scale: '#6B588C',           // Dusty Plum (Body Composition / Scale)
+  scaleBg: '#F3EFF8',
 
-  surplus: '#F59E0B',       // Amber warning for surplus
-  surplusBg: 'rgba(245, 158, 11, 0.12)',
+  steps: '#297278',           // Muted Ocean Teal (Daily Steps / Hydration)
+  stepsBg: '#EBF4F5',
 
-  danger: '#EF4444',        // Red (Alcohol / Deletion)
-  dangerBg: 'rgba(239, 68, 68, 0.12)',
+  surplus: '#B5741A',         // Warm Ochre (Surplus / Mild Notice)
+  surplusBg: '#FBF4E7',
 
-  // Text
-  text: '#FFFFFF',
-  textSecondary: '#94A3B8',
-  textMuted: '#64748B',
-  textDisabled: '#475569',
+  danger: '#B83B3B',          // Muted Brick Crimson (Alcohol / Destructive)
+  dangerBg: '#FCEEEE',
+
+  // Typography Ink Hierarchy
+  text: '#1C1917',            // Warm Charcoal (Stone 900)
+  textSecondary: '#57534E',   // Warm Slate (Stone 600)
+  textMuted: '#8C867E',       // Muted Stone (Stone 500)
+  textDisabled: '#C5C0B8',
 };

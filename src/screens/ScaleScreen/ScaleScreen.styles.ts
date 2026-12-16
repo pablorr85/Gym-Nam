@@ -2,11 +2,16 @@ import { styled } from 'styled-components/native';
 
 export const HeroCard = styled.View`
   background-color: ${({ theme }) => theme.colors.card};
-  border-radius: 20px;
-  padding: 18px;
+  border-radius: 18px;
+  padding: 20px;
   border-width: 1px;
-  border-color: ${({ theme }) => theme.colors.scale};
+  border-color: ${({ theme }) => theme.colors.border};
   margin-bottom: 14px;
+  shadow-color: #1c1917;
+  shadow-offset: 0px 2px;
+  shadow-opacity: 0.05;
+  shadow-radius: 10px;
+  elevation: 2;
 `;
 
 export const HeroTopRow = styled.View`
@@ -18,22 +23,23 @@ export const HeroTopRow = styled.View`
 
 export const HeroLabel = styled.Text`
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   color: ${({ theme }) => theme.colors.scale};
-  letter-spacing: 0.8px;
+  letter-spacing: 0.6px;
 `;
 
 export const HeroValue = styled.Text`
-  font-size: 34px;
-  font-weight: 900;
+  font-size: 36px;
+  font-weight: 800;
   color: ${({ theme }) => theme.colors.text};
   margin-vertical: 3px;
-  letter-spacing: -0.6px;
+  letter-spacing: -0.8px;
+  font-variant: tabular-nums;
 `;
 
 export const HeroSubtitle = styled.Text`
   font-size: 12px;
-  color: ${({ theme }) => theme.colors.textSecondary};
+  color: ${({ theme }) => theme.colors.textMuted};
   line-height: 16px;
 `;
 
@@ -42,15 +48,16 @@ export const DeltaPill = styled.View<{ $bg: string }>`
   align-items: center;
   gap: 4px;
   padding-horizontal: 10px;
-  padding-vertical: 6px;
-  border-radius: 10px;
+  padding-vertical: 5px;
+  border-radius: 999px;
   background-color: ${({ $bg }) => $bg};
 `;
 
 export const DeltaPillText = styled.Text<{ $color: string }>`
-  font-size: 13px;
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 700;
   color: ${({ $color }) => $color};
+  font-variant: tabular-nums;
 `;
 
 export const HeroBmrRow = styled.View`
@@ -59,7 +66,7 @@ export const HeroBmrRow = styled.View`
   align-items: center;
   border-top-width: 1px;
   border-top-color: ${({ theme }) => theme.colors.border};
-  padding-top: 10px;
+  padding-top: 12px;
   margin-top: 12px;
 `;
 
@@ -72,12 +79,12 @@ export const HeroBmrBadge = styled.View`
   background-color: ${({ theme }) => theme.colors.scaleBg};
   padding-horizontal: 9px;
   padding-vertical: 4px;
-  border-radius: 8px;
+  border-radius: 999px;
 `;
 
 export const HeroBmrBadgeText = styled.Text`
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   color: ${({ theme }) => theme.colors.scale};
 `;
 
@@ -90,13 +97,11 @@ export const MiniChartContainer = styled.View`
   align-items: flex-end;
   justify-content: space-between;
   height: 112px;
-  background-color: ${({ theme }) => theme.colors.background};
+  background-color: ${({ theme }) => theme.colors.surfaceInset};
   border-radius: 12px;
   padding-horizontal: 8px;
   padding-top: 10px;
   padding-bottom: 8px;
-  border-width: 1px;
-  border-color: ${({ theme }) => theme.colors.border};
   gap: 4px;
 `;
 
@@ -110,13 +115,14 @@ export const MiniBarCol = styled.View`
 export const MiniBarTopLabel = styled.Text`
   font-size: 9px;
   color: ${({ theme }) => theme.colors.textSecondary};
-  font-weight: 700;
+  font-weight: 600;
   margin-bottom: 3px;
+  font-variant: tabular-nums;
 `;
 
 export const MiniBarTrack = styled.View`
   flex: 1;
-  width: 65%;
+  width: 60%;
   justify-content: flex-end;
   align-items: center;
 `;
@@ -138,10 +144,15 @@ export const MiniBarDate = styled.Text`
 export const ScaleHistoryCard = styled.View`
   background-color: ${({ theme }) => theme.colors.card};
   border-radius: 16px;
-  padding: 14px;
+  padding: 15px;
   border-width: 1px;
   border-color: ${({ theme }) => theme.colors.border};
   margin-bottom: 10px;
+  shadow-color: #1c1917;
+  shadow-offset: 0px 2px;
+  shadow-opacity: 0.03;
+  shadow-radius: 6px;
+  elevation: 1;
 `;
 
 export const HistoryTopRow = styled.View`
@@ -153,8 +164,9 @@ export const HistoryTopRow = styled.View`
 
 export const HistoryWeight = styled.Text`
   font-size: 20px;
-  font-weight: 900;
+  font-weight: 800;
   color: ${({ theme }) => theme.colors.text};
+  font-variant: tabular-nums;
 `;
 
 export const HistoryDate = styled.Text`
@@ -166,37 +178,37 @@ export const HistoryDate = styled.Text`
 export const DiffBadge = styled.View<{ $bg: string }>`
   padding-horizontal: 10px;
   padding-vertical: 4px;
-  border-radius: 8px;
+  border-radius: 999px;
   background-color: ${({ $bg }) => $bg};
 `;
 
 export const DiffBadgeText = styled.Text<{ $color: string }>`
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   color: ${({ $color }) => $color};
+  font-variant: tabular-nums;
 `;
 
 export const HistoryMetricsGrid = styled.View`
   flex-direction: row;
   flex-wrap: wrap;
-  gap: 8px;
-  padding-top: 6px;
+  gap: 6px;
+  padding-top: 8px;
   border-top-width: 1px;
   border-top-color: ${({ theme }) => theme.colors.border};
 `;
 
 export const MetricPill = styled.View`
-  background-color: ${({ theme }) => theme.colors.background};
+  background-color: ${({ theme }) => theme.colors.surfaceInset};
   border-radius: 8px;
   padding-horizontal: 9px;
   padding-vertical: 5px;
-  border-width: 1px;
-  border-color: ${({ theme }) => theme.colors.border};
 `;
 
 export const MetricPillText = styled.Text`
   font-size: 11px;
   color: ${({ theme }) => theme.colors.textSecondary};
+  font-variant: tabular-nums;
 `;
 
 export const HistoryNotesText = styled.Text`
@@ -208,17 +220,15 @@ export const HistoryNotesText = styled.Text`
 
 export const SchemaBox = styled.View`
   margin-top: 12px;
-  background-color: ${({ theme }) => theme.colors.background};
+  background-color: ${({ theme }) => theme.colors.surfaceInset};
   border-radius: 10px;
   padding: 12px;
-  border-width: 1px;
-  border-color: ${({ theme }) => theme.colors.border};
   width: 100%;
 `;
 
 export const SchemaTitle = styled.Text`
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   color: ${({ theme }) => theme.colors.scale};
   text-transform: uppercase;
   margin-bottom: 4px;

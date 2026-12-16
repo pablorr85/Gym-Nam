@@ -7,11 +7,9 @@ export const CompareRow = styled.View`
 
 export const CompareCol = styled.View`
   flex: 1;
-  background-color: ${({ theme }) => theme.colors.background};
+  background-color: ${({ theme }) => theme.colors.surfaceInset};
   border-radius: 12px;
   padding: 12px;
-  border-width: 1px;
-  border-color: ${({ theme }) => theme.colors.border};
 `;
 
 export const CompareColHeader = styled.View`
@@ -23,16 +21,17 @@ export const CompareColHeader = styled.View`
 
 export const CompareColTitle = styled.Text<{ $color: string }>`
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   text-transform: uppercase;
   color: ${({ $color }) => $color};
 `;
 
 export const CompareKcal = styled.Text`
   font-size: 20px;
-  font-weight: 900;
+  font-weight: 800;
   color: ${({ theme }) => theme.colors.text};
   margin-bottom: 4px;
+  font-variant: tabular-nums;
 `;
 
 export const CompareSub = styled.Text`
@@ -45,15 +44,16 @@ export const CompareBalancePill = styled.View<{ $bg: string }>`
   align-self: flex-start;
   padding-horizontal: 8px;
   padding-vertical: 4px;
-  border-radius: 8px;
+  border-radius: 999px;
   margin-top: 8px;
   background-color: ${({ $bg }) => $bg};
 `;
 
 export const CompareBalanceText = styled.Text<{ $color: string }>`
-  font-size: 12px;
-  font-weight: 800;
+  font-size: 11px;
+  font-weight: 700;
   color: ${({ $color }) => $color};
+  font-variant: tabular-nums;
 `;
 
 export const InsightBox = styled.View`
@@ -76,10 +76,15 @@ export const InsightText = styled.Text`
 export const DayCard = styled.View`
   background-color: ${({ theme }) => theme.colors.card};
   border-radius: 16px;
-  padding: 14px;
+  padding: 15px;
   border-width: 1px;
   border-color: ${({ theme }) => theme.colors.border};
   margin-bottom: 10px;
+  shadow-color: #1c1917;
+  shadow-offset: 0px 2px;
+  shadow-opacity: 0.03;
+  shadow-radius: 6px;
+  elevation: 1;
 `;
 
 export const DayTopRow = styled.View`
@@ -102,8 +107,9 @@ export const DayTitleRow = styled.View`
 
 export const DayDate = styled.Text`
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 700;
   color: ${({ theme }) => theme.colors.text};
+  font-variant: tabular-nums;
 `;
 
 export const DayMacros = styled.Text`
@@ -118,15 +124,17 @@ export const DayRightCol = styled.View`
 
 export const DayCalories = styled.Text`
   font-size: 15px;
-  font-weight: 900;
-  color: ${({ theme }) => theme.colors.nutrition};
+  font-weight: 800;
+  color: ${({ theme }) => theme.colors.text};
+  font-variant: tabular-nums;
 `;
 
 export const DayBalance = styled.Text<{ $color: string }>`
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   margin-top: 2px;
   color: ${({ $color }) => $color};
+  font-variant: tabular-nums;
 `;
 
 export const MealsList = styled.View`
@@ -149,7 +157,7 @@ export const MealLeft = styled.View`
 
 export const MealMoment = styled.Text`
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   color: ${({ theme }) => theme.colors.textSecondary};
   text-transform: uppercase;
 `;
@@ -164,4 +172,5 @@ export const MealKcal = styled.Text`
   font-size: 12px;
   font-weight: 700;
   color: ${({ theme }) => theme.colors.text};
+  font-variant: tabular-nums;
 `;

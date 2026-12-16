@@ -25,8 +25,8 @@ export const StatusLeft = styled.View`
 `;
 
 export const StatusDot = styled.View<{ $hasError: boolean }>`
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 4px;
   background-color: ${({ $hasError, theme }) =>
     $hasError ? theme.colors.surplus : theme.colors.primary};
@@ -35,14 +35,14 @@ export const StatusDot = styled.View<{ $hasError: boolean }>`
 export const StatusText = styled.Text`
   font-size: 12px;
   color: ${({ theme }) => theme.colors.textSecondary};
-  font-weight: 600;
+  font-weight: 500;
 `;
 
 export const SyncButton = styled.TouchableOpacity`
   flex-direction: row;
   align-items: center;
   gap: 5px;
-  background-color: ${({ theme }) => theme.colors.primaryBg};
+  background-color: ${({ theme }) => theme.colors.surfaceInset};
   padding-horizontal: 10px;
   padding-vertical: 5px;
   border-radius: 8px;
@@ -51,7 +51,7 @@ export const SyncButton = styled.TouchableOpacity`
 export const SyncButtonText = styled.Text`
   font-size: 11px;
   font-weight: 700;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => theme.colors.text};
 `;
 
 export const ErrorBox = styled.View`
@@ -64,7 +64,7 @@ export const ErrorBox = styled.View`
   padding-vertical: 8px;
   margin-top: 6px;
   border-width: 1px;
-  border-color: rgba(245, 158, 11, 0.35);
+  border-color: ${({ theme }) => theme.colors.border};
 `;
 
 export const ErrorText = styled.Text`
@@ -78,11 +78,11 @@ export const SetupBanner = styled.TouchableOpacity`
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  background-color: ${({ theme }) => theme.colors.primaryBg};
+  background-color: ${({ theme }) => theme.colors.card};
   border-radius: 14px;
   padding: 14px;
   border-width: 1px;
-  border-color: rgba(16, 185, 129, 0.35);
+  border-color: ${({ theme }) => theme.colors.borderLight};
   margin-bottom: 14px;
   gap: 10px;
 `;
@@ -98,7 +98,7 @@ export const SetupIconBox = styled.View`
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background-color: ${({ theme }) => theme.colors.card};
+  background-color: ${({ theme }) => theme.colors.primaryBg};
   justify-content: center;
   align-items: center;
 `;
@@ -109,7 +109,7 @@ export const SetupTextWrap = styled.View`
 
 export const SetupTitle = styled.Text`
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 700;
   color: ${({ theme }) => theme.colors.text};
 `;
 

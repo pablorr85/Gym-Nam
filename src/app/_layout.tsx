@@ -42,10 +42,10 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider theme={theme}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <Tabs
         screenOptions={{
-          tabBarActiveTintColor: Colors.primary,
+          tabBarActiveTintColor: Colors.inkStrong,
           tabBarInactiveTintColor: Colors.textMuted,
           tabBarStyle: {
             backgroundColor: Colors.card,
@@ -54,28 +54,28 @@ export default function RootLayout() {
             height: 58 + bottomInset,
             paddingBottom: bottomInset,
             paddingTop: 8,
-            elevation: 16,
-            shadowColor: '#000',
-            shadowOffset: { width: 0, height: -3 },
-            shadowOpacity: 0.35,
-            shadowRadius: 5,
+            elevation: 6,
+            shadowColor: '#1C1917',
+            shadowOffset: { width: 0, height: -2 },
+            shadowOpacity: 0.05,
+            shadowRadius: 8,
           },
           tabBarShowLabel: true,
           tabBarLabelStyle: {
             fontSize: 10,
-            fontWeight: '700',
+            fontWeight: '600',
             marginTop: 2,
           },
           headerStyle: {
             backgroundColor: Colors.background,
-            borderBottomColor: Colors.border,
-            borderBottomWidth: 1,
+            borderBottomWidth: 0,
+            elevation: 0,
             shadowColor: 'transparent',
           },
           headerTintColor: Colors.text,
           headerTitleStyle: {
-            fontWeight: '800',
-            fontSize: 18,
+            fontWeight: '700',
+            fontSize: 19,
           },
         }}>
         <Tabs.Screen

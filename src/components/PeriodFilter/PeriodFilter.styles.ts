@@ -7,30 +7,31 @@ export const Wrapper = styled.View`
 
 export const PillsBar = styled.View`
   flex-direction: row;
-  background-color: ${({ theme }) => theme.colors.card};
-  border-radius: 14px;
-  padding: 4px;
-  gap: 3px;
-  border-width: 1px;
-  border-color: ${({ theme }) => theme.colors.border};
+  background-color: ${({ theme }) => theme.colors.surfaceInset};
+  border-radius: 12px;
+  padding: 3px;
+  gap: 2px;
 `;
 
 export const PillButton = styled.TouchableOpacity<{ $active: boolean; $accent: string }>`
   flex: 1;
-  padding-vertical: 8px;
+  padding-vertical: 7px;
   padding-horizontal: 4px;
-  border-radius: 10px;
+  border-radius: 9px;
   align-items: center;
   justify-content: center;
-  border-width: 1px;
-  border-color: ${({ $active, $accent }) => ($active ? $accent : 'transparent')};
-  background-color: ${({ $active, $accent }) => ($active ? $accent : 'transparent')};
+  background-color: ${({ $active, theme }) => ($active ? theme.colors.card : 'transparent')};
+  shadow-color: #1c1917;
+  shadow-offset: 0px 1px;
+  shadow-opacity: ${({ $active }) => ($active ? 0.08 : 0)};
+  shadow-radius: 3px;
+  elevation: ${({ $active }) => ($active ? 1 : 0)};
 `;
 
 export const PillText = styled.Text<{ $active: boolean }>`
-  font-size: 11px;
-  font-weight: ${({ $active }) => ($active ? '800' : '700')};
-  color: ${({ $active, theme }) => ($active ? '#000000' : theme.colors.textSecondary)};
+  font-size: 12px;
+  font-weight: ${({ $active }) => ($active ? '700' : '500')};
+  color: ${({ $active, theme }) => ($active ? theme.colors.text : theme.colors.textSecondary)};
 `;
 
 export const DayNavBar = styled.View`
@@ -50,12 +51,10 @@ export const NavButton = styled.TouchableOpacity<{ $disabled?: boolean }>`
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background-color: ${({ theme }) => theme.colors.background};
-  border-width: 1px;
-  border-color: ${({ theme }) => theme.colors.border};
+  background-color: ${({ theme }) => theme.colors.surfaceInset};
   justify-content: center;
   align-items: center;
-  opacity: ${({ $disabled }) => ($disabled ? 0.45 : 1)};
+  opacity: ${({ $disabled }) => ($disabled ? 0.35 : 1)};
 `;
 
 export const DayCenter = styled.TouchableOpacity`
@@ -71,8 +70,8 @@ export const DayTopLine = styled.View`
 
 export const DayBadge = styled.Text<{ $accent: string }>`
   font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.7px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
   color: ${({ $accent }) => $accent};
 `;
 
@@ -92,7 +91,7 @@ export const JumpTodayText = styled.Text<{ $accent: string }>`
 
 export const DayLabel = styled.Text`
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 700;
   color: ${({ theme }) => theme.colors.text};
   margin-top: 1px;
 `;

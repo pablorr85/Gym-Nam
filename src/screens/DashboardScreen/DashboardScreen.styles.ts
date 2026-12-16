@@ -5,24 +5,22 @@ export const StatsGrid = styled.View`
 `;
 
 export const DayDetailBlock = styled.View`
-  gap: 12px;
+  gap: 10px;
 `;
 
 export const DaySubBlock = styled.View`
-  background-color: ${({ theme }) => theme.colors.background};
+  background-color: ${({ theme }) => theme.colors.surfaceInset};
   border-radius: 12px;
   padding: 12px;
-  border-width: 1px;
-  border-color: ${({ theme }) => theme.colors.border};
   gap: 6px;
 `;
 
 export const DaySubHeading = styled.Text<{ $color?: string }>`
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   color: ${({ $color, theme }) => $color ?? theme.colors.nutrition};
   text-transform: uppercase;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.5px;
   margin-bottom: 2px;
 `;
 
@@ -38,8 +36,8 @@ export const DayMealInfo = styled.View`
 `;
 
 export const DayMealMoment = styled.Text`
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
   color: ${({ theme }) => theme.colors.text};
 `;
 
@@ -52,6 +50,7 @@ export const DayMealKcal = styled.Text`
   font-size: 12px;
   font-weight: 700;
   color: ${({ theme }) => theme.colors.text};
+  font-variant: tabular-nums;
 `;
 
 export const DayExerciseLine = styled.Text`
@@ -69,14 +68,15 @@ export const WeightHeroRow = styled.View`
 
 export const WeightHeroValue = styled.Text`
   font-size: 30px;
-  font-weight: 900;
+  font-weight: 800;
   color: ${({ theme }) => theme.colors.text};
-  letter-spacing: -0.5px;
+  letter-spacing: -0.6px;
+  font-variant: tabular-nums;
 `;
 
 export const WeightHeroMeta = styled.Text`
   font-size: 12px;
-  color: ${({ theme }) => theme.colors.textSecondary};
+  color: ${({ theme }) => theme.colors.textMuted};
   margin-top: 2px;
 `;
 
@@ -85,15 +85,16 @@ export const DeltaPill = styled.View<{ $bg: string }>`
   align-items: center;
   gap: 4px;
   padding-horizontal: 10px;
-  padding-vertical: 6px;
-  border-radius: 10px;
+  padding-vertical: 5px;
+  border-radius: 999px;
   background-color: ${({ $bg }) => $bg};
 `;
 
 export const DeltaPillText = styled.Text<{ $color: string }>`
-  font-size: 13px;
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 700;
   color: ${({ $color }) => $color};
+  font-variant: tabular-nums;
 `;
 
 export const BioChipsRow = styled.View`
@@ -104,25 +105,24 @@ export const BioChipsRow = styled.View`
 
 export const BioChip = styled.View`
   flex: 1;
-  background-color: ${({ theme }) => theme.colors.background};
+  background-color: ${({ theme }) => theme.colors.surfaceInset};
   border-radius: 10px;
   padding: 9px;
-  border-width: 1px;
-  border-color: ${({ theme }) => theme.colors.border};
 `;
 
 export const BioChipLabel = styled.Text`
   font-size: 10px;
   color: ${({ theme }) => theme.colors.textMuted};
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
 `;
 
 export const BioChipValue = styled.Text`
   font-size: 14px;
-  font-weight: 800;
-  color: ${({ theme }) => theme.colors.scale};
+  font-weight: 700;
+  color: ${({ theme }) => theme.colors.text};
   margin-top: 3px;
+  font-variant: tabular-nums;
 `;
 
 export const MiniChartContainer = styled.View`
@@ -130,13 +130,11 @@ export const MiniChartContainer = styled.View`
   align-items: flex-end;
   justify-content: space-between;
   height: 112px;
-  background-color: ${({ theme }) => theme.colors.background};
+  background-color: ${({ theme }) => theme.colors.surfaceInset};
   border-radius: 12px;
   padding-horizontal: 8px;
   padding-top: 10px;
   padding-bottom: 8px;
-  border-width: 1px;
-  border-color: ${({ theme }) => theme.colors.border};
   gap: 4px;
 `;
 
@@ -150,13 +148,14 @@ export const MiniBarCol = styled.View`
 export const MiniBarTopLabel = styled.Text`
   font-size: 9px;
   color: ${({ theme }) => theme.colors.textSecondary};
-  font-weight: 700;
+  font-weight: 600;
   margin-bottom: 3px;
+  font-variant: tabular-nums;
 `;
 
 export const MiniBarTrack = styled.View`
   flex: 1;
-  width: 65%;
+  width: 60%;
   justify-content: flex-end;
   align-items: center;
 `;
@@ -188,15 +187,15 @@ export const LegendInlineItem = styled.View`
 `;
 
 export const DotSmall = styled.View<{ $color: string }>`
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 4px;
   background-color: ${({ $color }) => $color};
 `;
 
 export const LegendInlineText = styled.Text`
   font-size: 11px;
-  color: ${({ theme }) => theme.colors.textSecondary};
+  color: ${({ theme }) => theme.colors.textMuted};
 `;
 
 export const AlcoholHeroRow = styled.View`
@@ -206,31 +205,30 @@ export const AlcoholHeroRow = styled.View`
 
 export const AlcoholStreakBox = styled.View`
   width: 118px;
-  background-color: ${({ theme }) => theme.colors.background};
+  background-color: ${({ theme }) => theme.colors.surfaceInset};
   border-radius: 12px;
   padding: 12px;
-  border-width: 1px;
-  border-color: ${({ theme }) => theme.colors.border};
   justify-content: center;
 `;
 
 export const AlcoholStreakLabel = styled.Text`
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 700;
   color: ${({ theme }) => theme.colors.primary};
   letter-spacing: 0.5px;
 `;
 
 export const AlcoholStreakValue = styled.Text`
   font-size: 28px;
-  font-weight: 900;
+  font-weight: 800;
   color: ${({ theme }) => theme.colors.text};
   margin-vertical: 4px;
+  font-variant: tabular-nums;
 `;
 
 export const AlcoholStreakUnit = styled.Text`
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: ${({ theme }) => theme.colors.textSecondary};
 `;
 
@@ -264,7 +262,8 @@ export const AlcoholBarLabel = styled.Text`
 export const AlcoholBarValue = styled.Text`
   font-size: 13px;
   color: ${({ theme }) => theme.colors.text};
-  font-weight: 800;
+  font-weight: 700;
+  font-variant: tabular-nums;
 `;
 
 export const AlcoholBarHint = styled.Text`
@@ -287,8 +286,9 @@ export const DailyLeft = styled.View`
 
 export const DailyDate = styled.Text`
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   color: ${({ theme }) => theme.colors.text};
+  font-variant: tabular-nums;
 `;
 
 export const DailyBadges = styled.View`
@@ -303,11 +303,13 @@ export const DailyRight = styled.View`
 export const DailySub = styled.Text`
   font-size: 11px;
   color: ${({ theme }) => theme.colors.textMuted};
+  font-variant: tabular-nums;
 `;
 
 export const DailyBalance = styled.Text<{ $color: string }>`
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 700;
   margin-top: 2px;
   color: ${({ $color }) => $color};
+  font-variant: tabular-nums;
 `;
