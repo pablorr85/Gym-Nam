@@ -161,6 +161,75 @@ export const FormulaLine = styled.Text`
   line-height: 20px;
 `;
 
+export const TemplateBox = styled.View`
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 12px;
+  background-color: ${({ theme }) => theme.colors.surfaceInset};
+  border-width: 1px;
+  border-color: ${({ theme }) => theme.colors.border};
+`;
+
+export const TemplateTitle = styled.Text`
+  font-size: 13px;
+  font-weight: 700;
+  color: ${({ theme }) => theme.colors.text};
+  margin-bottom: 4px;
+`;
+
+export const TemplateStep = styled.Text`
+  font-size: 11px;
+  color: ${({ theme }) => theme.colors.textSecondary};
+  line-height: 17px;
+`;
+
+export const CollapsibleHeader = styled.TouchableOpacity`
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+`;
+
+export const CollapsibleBody = styled.View`
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top-width: 1px;
+  border-top-color: ${({ theme }) => theme.colors.border};
+  gap: 12px;
+`;
+
+export const GuideSection = styled.View`
+  gap: 5px;
+`;
+
+export const GuideTabRow = styled.View`
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+`;
+
+export const GuideTabTitle = styled.Text`
+  font-size: 13px;
+  font-weight: 700;
+  color: ${({ theme }) => theme.colors.text};
+`;
+
+export const CodeBlock = styled.View`
+  background-color: ${({ theme }) => theme.colors.surfaceInset};
+  border-radius: 10px;
+  border-width: 1px;
+  border-color: ${({ theme }) => theme.colors.border};
+  padding: 10px 12px;
+`;
+
+export const CodeText = styled.Text`
+  font-size: 11px;
+  color: ${({ theme }) => theme.colors.text};
+  line-height: 17px;
+  font-family: monospace;
+`;
+
 export const DangerButton = styled.TouchableOpacity`
   flex-direction: row;
   align-items: center;

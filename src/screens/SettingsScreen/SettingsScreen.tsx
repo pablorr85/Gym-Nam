@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert } from 'react-native';
+import { ActivityIndicator, Alert, Linking } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { env } from '@/config/env';
 import { Colors } from '@/constants/theme';
 import { useAppStore } from '@/store/useAppStore';
 import { ENERGY_CONFIG, getActiveBmrInfo } from '@/services/energyCalculator';
@@ -9,10 +10,13 @@ import {
   Bold,
   Card,
   CardHeader,
+  CardHeaderLeft,
   CardSubtitle,
   CardTitle,
   HeaderTextWrap,
   IconBox,
+  MiniTag,
+  MiniTagText,
   ScreenScroll,
   SectionMiniTitle,
 } from '@/theme/primitives';
@@ -22,6 +26,10 @@ import {
   BmrStatusNote,
   BmrStatusValue,
   BmrStatusWrap,
+  CodeBlock,
+  CodeText,
+  CollapsibleBody,
+  CollapsibleHeader,
   DangerButton,
   DangerButtonText,
   ErrorBox,
@@ -29,6 +37,9 @@ import {
   FieldLabel,
   FormRow,
   FormulaLine,
+  GuideSection,
+  GuideTabRow,
+  GuideTabTitle,
   HalfCol,
   HelperText,
   PrimaryButton,
@@ -40,6 +51,9 @@ import {
   SyncStatLabel,
   SyncStatsGrid,
   SyncStatValue,
+  TemplateBox,
+  TemplateStep,
+  TemplateTitle,
 } from './SettingsScreen.styles';
 
 export function SettingsScreen() {
@@ -62,12 +76,24 @@ export function SettingsScreen() {
   const [sheetDraft, setSheetDraft] = useState<string | null>(null);
   const [bmrDraft, setBmrDraft] = useState<string | null>(null);
   const [stepsDraft, setStepsDraft] = useState<string | null>(null);
+  const [showFormatGuide, setShowFormatGuide] = useState(false);
 
   const sheetInput = sheetDraft ?? spreadsheetId;
   const bmrInput = bmrDraft ?? String(settingsBMR || ENERGY_CONFIG.DEFAULT_BMR_KCAL);
   const stepsInput = stepsDraft ?? String(targetSteps || 10000);
 
   const activeBmr = getActiveBmrInfo(scaleLogs, settingsBMR);
+
+  const handleOpenTemplate = async () => {
+    try {
+      await Linking.openURL(env.templateSpreadsheetUrl);
+    } catch {
+      Alert.alert(
+        'No se pudo abrir el enlace',
+        'Abre tu navegador y entra en Google Sheets para crear una copia de la plantilla.'
+      );
+    }
+  };
 
   const handleSaveAndSync = async () => {
     const cleanId = extractSpreadsheetId(sheetInput);
@@ -209,6 +235,23 @@ export function SettingsScreen() {
           </SyncStatItem>
         </SyncStatsGrid>
         <HelperText>Última sincronización: {formattedSync}</HelperText>
+
+        <TemplateBox>
+          <TemplateTitle>¿Aún no tienes tu Google Sheet?</TemplateTitle>
+          <TemplateStep>
+            1. Crea tu propia copia de la plantilla oficial en Google Drive.
+          </TemplateStep>
+          <TemplateStep>
+            2. En tu copia, pulsa <Bold>Compartir → Cualquier persona con el enlace</Bold> (Lector).
+          </TemplateStep>
+          <TemplateStep>
+            3. Pega arriba la URL de tu copia y pulsa <Bold>Guardar ID y Sincronizar</Bold>.
+          </TemplateStep>
+          <SecondaryButton onPress={handleOpenTemplate} activeOpacity={0.8}>
+            <Ionicons name="copy-outline" size={17} color={Colors.primary} />
+            <SecondaryButtonText>Crear mi copia de la plantilla</SecondaryButtonText>
+          </SecondaryButton>
+        </TemplateBox>
       </Card>
 
       <Card>
@@ -289,15 +332,99 @@ export function SettingsScreen() {
       </Card>
 
       <Card>
-        <SectionMiniTitle>Esquema pestaña &quot;Bascula&quot; (Opcional)</SectionMiniTitle>
-        <FormulaLine>
-          • <Bold>Columnas:</Bold> Fecha, Peso_kg, BMR_kcal, Grasa_pct, Musculo_Esqueletico_kg,
-          Grasa_Visceral, Agua_pct, Notas
-        </FormulaLine>
-        <FormulaLine>
-          • <Bold>Consejo:</Bold> Pésate siempre en ayunas al levantarte para reducir la variación
-          de hidratación en básculas BIA.
-        </FormulaLine>
+        <CollapsibleHeader
+          onPress={() => setShowFormatGuide((prev) => !prev)}
+          activeOpacity={0.75}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: showFormatGuide }}
+        >
+          <CardHeaderLeft>
+            <IconBox $bg={Colors.primaryBg}>
+              <Ionicons name="document-text-outline" size={20} color={Colors.primary} />
+            </IconBox>
+            <HeaderTextWrap>
+              <CardTitle>Formato del Google Sheet</CardTitle>
+              <CardSubtitle>Pestañas, columnas y valores aceptados</CardSubtitle>
+            </HeaderTextWrap>
+          </CardHeaderLeft>
+          <Ionicons
+            name={showFormatGuide ? 'chevron-up' : 'chevron-down'}
+            size={20}
+            color={Colors.textMuted}
+          />
+        </CollapsibleHeader>
+
+        {showFormatGuide ? (
+          <CollapsibleBody>
+            <GuideSection>
+              <FormulaLine>
+                • <Bold>Permisos:</Bold> El documento debe tener lectura pública (&quot;Cualquier
+                persona con el enlace&quot;).
+              </FormulaLine>
+              <FormulaLine>
+                • <Bold>Fechas y decimales:</Bold> Acepta <Bold>YYYY-MM-DD</Bold> o{' '}
+                <Bold>DD/MM/YYYY</Bold>, y decimales con coma o punto (ej. 84,5 o 84.5).
+              </FormulaLine>
+            </GuideSection>
+
+            <GuideSection>
+              <GuideTabRow>
+                <GuideTabTitle>Pestaña &quot;Deporte&quot;</GuideTabTitle>
+                <MiniTag $bg={Colors.gymBg}>
+                  <MiniTagText $color={Colors.gym}>Obligatoria</MiniTagText>
+                </MiniTag>
+              </GuideTabRow>
+              <CodeBlock>
+                <CodeText selectable>
+                  Fecha, Semana_ISO, Tipo_Sesion, Grupo_Muscular, Ejercicio, Series, Repeticiones,
+                  Peso_kg, Pasos_Diarios, Peso_Corporal_kg, Notas
+                </CodeText>
+              </CodeBlock>
+              <FormulaLine>
+                <Bold>Tipo_Sesion:</Bold> Gym, Casa o Descanso. En ejercicios sin lastre (p. ej.
+                rueda abdominal) usa Peso_kg = 0.
+              </FormulaLine>
+            </GuideSection>
+
+            <GuideSection>
+              <GuideTabRow>
+                <GuideTabTitle>Pestaña &quot;Comida&quot;</GuideTabTitle>
+                <MiniTag $bg={Colors.nutritionBg}>
+                  <MiniTagText $color={Colors.nutrition}>Obligatoria</MiniTagText>
+                </MiniTag>
+              </GuideTabRow>
+              <CodeBlock>
+                <CodeText selectable>
+                  Fecha, Semana_ISO, Momento, Descripcion_Comida, Calorias_kcal, Proteinas_g,
+                  Carbohidratos_g, Grasas_g, Alcohol, Notas
+                </CodeText>
+              </CodeBlock>
+              <FormulaLine>
+                <Bold>Momento:</Bold> Desayuno, Almuerzo, Cena, Snack o Resumen_Dia.{' '}
+                <Bold>Alcohol:</Bold> Sí o No.
+              </FormulaLine>
+            </GuideSection>
+
+            <GuideSection>
+              <GuideTabRow>
+                <GuideTabTitle>Pestaña &quot;Bascula&quot;</GuideTabTitle>
+                <MiniTag $bg={Colors.scaleBg}>
+                  <MiniTagText $color={Colors.scale}>Opcional</MiniTagText>
+                </MiniTag>
+              </GuideTabRow>
+              <CodeBlock>
+                <CodeText selectable>
+                  Fecha, Peso_kg, BMR_kcal, Grasa_pct, Musculo_Esqueletico_kg, Grasa_Visceral,
+                  Agua_pct, Notas
+                </CodeText>
+              </CodeBlock>
+              <FormulaLine>
+                <Bold>Consejo:</Bold> Pésate siempre en ayunas al levantarte para reducir la
+                variación de hidratación en básculas BIA.
+              </FormulaLine>
+            </GuideSection>
+          </CollapsibleBody>
+        ) : null}
       </Card>
 
       <DangerButton onPress={handleClearCache} activeOpacity={0.7}>
